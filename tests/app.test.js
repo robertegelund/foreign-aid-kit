@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test';
+import { hasHorizontalScroll, stubMapbox, waitForMap, wcagViolations } from './helpers.js';
+
+const SHOTS = process.env.SCREENSHOT_DIR;
+
+/** @param {import('@playwright/test').Page} page @param {string} name */
+const shot = async (page, name) => {
+	if (SHOTS) await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${name}.png` });
+};
+
+test.beforeEach(async ({ page }) => {
+	await stubMapbox(page);
+});
+
+test('front page shows the welcome panel and passes axe', async ({ page }) => {
+	await page.goto('./');
+	await expect(page).toHaveTitle('Foreign Aid Kit');
+	await expect(page.getByRole('heading', { name: /Foreign\/Aid\/Kit/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'About Foreign Aid Kit' })).toHaveAttribute('aria-expanded', 'true');
+	await waitForMap(page);
+	expect(await wcagViolations(page)).toEqual([]);
+	expect(await hasHorizontalScroll(page)).toBe(false);
+	await shot(page, 'intro');
+});
+
+test('choosing Africa with the keyboard shows the Africa totals', async ({ page }) => {
+	await page.goto('./');
+	await page.getByRole('button', { name: 'Africa' }).focus();
+	await page.keyboard.press('Enter');
+	const heading = page.getByRole('heading', { level: 1, name: 'Africa' });
+	await expect(heading).toBeVisible();
+	await expect(heading).toBeFocused();
+	await expect(page.getByText('26,154 million USD')).toBeVisible();
+	await expect(page.getByText('2.78 %')).toBeVisible();
+	await expect(page.locator('.total-aid-received')).toHaveText('Aid Received from 1962 to 2024:');
+	await waitForMap(page);
+	expect(await wcagViolations(page)).toEqual([]);
+	await shot(page, 'africa');
+});
+
+test('a country can be chosen from the country list with the keyboard only', async ({ page }) => {
+	await page.goto('./');
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+	// Skip link, Home, About, Countries.
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Tab');
+	const countriesButton = page.getByRole('button', { name: 'Countries' });
+	await expect(countriesButton).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(countriesButton).toHaveAttribute('aria-expanded', 'true');
+	const list = page.getByRole('navigation', { name: 'Countries' });
+	await expect(list.getByRole('link')).toHaveCount(51);
+	await waitForMap(page);
+	expect(await wcagViolations(page)).toEqual([]);
+	await shot(page, 'country-list');
+
+	await list.getByRole('link', { name: 'Kenya' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/country\/kenya$/);
+	await expect(page).toHaveTitle('Kenya – Foreign Aid Kit');
+	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeVisible();
+	await expect(page.getByText('697 million USD')).toBeVisible();
+	await expect(page.getByText('2.66 %')).toBeVisible();
+	await expect(page.locator('.total-aid-received')).toHaveText('Aid Received from 1964 to 2024:');
+});
+
+test('Escape closes the country list and returns focus to its button', async ({ page }) => {
+	await page.goto('./');
+	const countriesButton = page.getByRole('button', { name: 'Countries' });
+	await countriesButton.click();
+	await expect(page.getByRole('heading', { name: 'Countries' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('navigation', { name: 'Countries' })).toHaveCount(0);
+	await expect(countriesButton).toBeFocused();
+});
+
+test('country page works on direct load and passes axe', async ({ page }) => {
+	await page.goto('./country/kenya');
+	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeVisible();
+	await waitForMap(page);
+	expect(await wcagViolations(page)).toEqual([]);
+	expect(await hasHorizontalScroll(page)).toBe(false);
+
+	await page.getByText('Show data table').click();
+	const table = page.getByRole('table', { name: /Aid from Norway to Kenya/ });
+	await expect(table.getByRole('row', { name: /1964/ })).toBeVisible();
+	expect(await wcagViolations(page)).toEqual([]);
+	await shot(page, 'kenya');
+});
+
+test('countries without OECD data say so', async ({ page }) => {
+	await page.goto('./country/western-sahara');
+	await expect(page.getByText('No OECD-reported aid data is available for Western Sahara.')).toBeVisible();
+	expect(await wcagViolations(page)).toEqual([]);
+});
+
+test('clicking a country on the map opens it, as before', async ({ page, isMobile }) => {
+	await page.goto('./country/kenya');
+	await waitForMap(page);
+	const canvas = page.locator('.mapboxgl-canvas');
+	const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await canvas.boundingBox());
+	// Kenya is centred at zoom 4 in the part of the map the info panel does not
+	// cover (above it on narrow screens, left of it on wide ones). Uganda lies
+	// about 5.5° (≈125 px) to the west.
+	const visibleWidth = isMobile ? box.width : box.width - (Math.min(650, box.width - 50) + 25);
+	const x = box.x + visibleWidth / 2 - 125;
+	const y = box.y + (isMobile ? box.height * 0.25 : box.height / 2);
+	if (isMobile) await page.touchscreen.tap(x, y);
+	else {
+		await page.mouse.move(x, y);
+		await page.mouse.click(x, y);
+	}
+	await expect(page).toHaveURL(/\/country\/uganda$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Uganda' })).toBeVisible();
+	await shot(page, 'uganda-after-map-click');
+});
+
+test('the map canvas has an accessible name and keyboard focus', async ({ page }) => {
+	await page.goto('./');
+	await waitForMap(page);
+	const canvas = page.locator('.mapboxgl-canvas');
+	await expect(canvas).toHaveAttribute('aria-label', /Interactive map of Africa/);
+	await expect(canvas).toHaveAttribute('tabindex', '0');
+});
+
+test('layout reflows at 320 px without horizontal scrolling', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	for (const path of ['./', './country/kenya']) {
+		await page.goto(path);
+		expect(await hasHorizontalScroll(page)).toBe(false);
+		expect(await wcagViolations(page)).toEqual([]);
+	}
+	await shot(page, '320-kenya');
+});
+
+test('reduced motion stops the pulsing info icon', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('./');
+	const animation = await page
+		.locator('.info-icon svg')
+		.evaluate((el) => getComputedStyle(el).animationName);
+	expect(animation).toBe('none');
+});

@@ -1,0 +1,18 @@
+import { error } from '@sveltejs/kit';
+import { countries, getCountry } from '#lib/server/aid.js';
+
+export const entries = () => countries.map(({ slug }) => ({ slug }));
+
+export const load = ({ params }) => {
+	const country = getCountry(params.slug);
+	if (!country) error(404, 'Country not found');
+
+	return {
+		summary: {
+			name: country.name,
+			aid: country.aid,
+			explanation: `of Norway's total aid to Africa went to ${country.name}`,
+			chartLabel: `Aid from Norway to ${country.name} (million USD)`
+		}
+	};
+};

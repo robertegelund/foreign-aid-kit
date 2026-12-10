@@ -1,0 +1,219 @@
+<script>
+	import { onMount, untrack } from 'svelte';
+	import { asset } from '$app/paths';
+	import 'mapbox-gl/dist/mapbox-gl.css';
+	import { AFRICA_VIEW, COUNTRY_ZOOM, HOME_VIEW, MAPBOX_STYLE } from '#lib/constants.js';
+
+	/**
+	 * @type {{
+	 *   countries: { name: string, slug: string, center: [number, number] }[],
+	 *   selected: string | null,
+	 *   onCountryClick: (slug: string) => void
+	 * }}
+	 */
+	let { countries, selected, onCountryClick } = $props();
+
+	const SOURCE = 'countries';
+	const FILL_LAYER = 'countries-fill';
+
+	/** @type {HTMLDivElement} */
+	let container;
+	/** @type {import('mapbox-gl').Map | null} */
+	let map = $state(null);
+	let layersReady = $state(false);
+	let unavailable = $state(false);
+
+	/** @type {string | null} */
+	let hoveredName = null;
+	/** @type {string | null} */
+	let selectedName = null;
+	let firstFly = true;
+	/** Where the user clicked, so the map centres there like before. @type {{ slug: string, lngLat: [number, number] } | null} */
+	let pendingClick = null;
+
+	const bySlug = $derived(new Map(countries.map((c) => [c.slug, c])));
+	const byName = $derived(new Map(countries.map((c) => [c.name, c])));
+
+	const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	/**
+	 * Animate the camera, or jump straight there if the user prefers reduced motion.
+	 * @param {import('mapbox-gl').CameraOptions} options
+	 * @param {'fly' | 'ease'} [kind]
+	 */
+	const move = (options, kind = 'fly') => {
+		if (!map) return;
+		if (prefersReducedMotion()) map.jumpTo(options);
+		else if (kind === 'ease') map.easeTo(options);
+		else map.flyTo(options);
+	};
+
+	const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+
+	// The info panel covers part of the map (the lower half on narrow screens,
+	// the right-hand side on wide ones), so centre the selected country in the
+	// part of the map that is still visible.
+	const countryPadding = () =>
+		window.matchMedia('(max-width: 760px)').matches
+			? { ...NO_PADDING, bottom: Math.round(window.innerHeight * 0.5) }
+			: { ...NO_PADDING, right: Math.min(650, window.innerWidth - 50) + 25 };
+
+	export const flyHome = () => move({ ...HOME_VIEW, padding: NO_PADDING });
+	export const flyAfrica = () => move({ ...AFRICA_VIEW, padding: NO_PADDING });
+
+	/** @param {string | null} name @param {Record<string, boolean>} state */
+	const setState = (name, state) => {
+		if (map && name) map.setFeatureState({ source: SOURCE, id: name }, state);
+	};
+
+	/** @param {string | null} slug */
+	const applySelection = (slug) => {
+		const country = slug ? bySlug.get(slug) : null;
+		setState(selectedName, { selected: false });
+		selectedName = country?.name ?? null;
+		setState(selectedName, { selected: true });
+		if (!country) return;
+
+		const center = pendingClick?.slug === slug ? pendingClick.lngLat : country.center;
+		pendingClick = null;
+		move({ center, zoom: COUNTRY_ZOOM, padding: countryPadding() }, firstFly ? 'fly' : 'ease');
+		firstFly = false;
+	};
+
+	$effect(() => {
+		const slug = selected;
+		if (map && layersReady) untrack(() => applySelection(slug));
+	});
+
+	onMount(() => {
+		if (!__MAPBOX_TOKEN__) {
+			unavailable = true;
+			return;
+		}
+
+		let cancelled = false;
+		/** @type {import('mapbox-gl').Map | undefined} */
+		let instance;
+
+		(async () => {
+			const { default: mapboxgl } = await import('mapbox-gl');
+			if (cancelled) return;
+
+			mapboxgl.accessToken = __MAPBOX_TOKEN__;
+			const start = selected ? bySlug.get(selected) : undefined;
+
+			try {
+				instance = new mapboxgl.Map({
+					container,
+					style: MAPBOX_STYLE,
+					...(start ? { center: start.center, zoom: COUNTRY_ZOOM, pitch: AFRICA_VIEW.pitch } : {}),
+					locale: {
+						'Map.Title':
+							'Interactive map of Africa. Use the arrow keys to pan and plus or minus to zoom. To choose a country with the keyboard, use the country list.'
+					}
+				});
+			} catch (error) {
+				console.error('Could not start the map:', error);
+				unavailable = true;
+				return;
+			}
+			if (start) firstFly = false;
+
+			instance.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
+
+			instance.on('load', async () => {
+				const m = /** @type {import('mapbox-gl').Map} */ (instance);
+				const response = await fetch(asset('data/africa.geojson'));
+				const geojson = await response.json();
+				if (cancelled) return;
+
+				m.addSource(SOURCE, { type: 'geojson', data: geojson, promoteId: 'name' });
+				m.addLayer({
+					id: FILL_LAYER,
+					type: 'fill',
+					source: SOURCE,
+					paint: {
+						'fill-color': [
+							'case',
+							['boolean', ['feature-state', 'selected'], false],
+							'rgba(230, 0, 0, 0.3)',
+							['boolean', ['feature-state', 'hover'], false],
+							'rgba(0, 0, 0, 0.3)',
+							'rgba(0, 0, 0, 0)'
+						]
+					}
+				});
+
+				m.on('mousemove', FILL_LAYER, (event) => {
+					const name = /** @type {string | undefined} */ (/** @type {any} */ (event.features?.[0])?.properties?.name);
+					if (!name || name === hoveredName) return;
+					setState(hoveredName, { hover: false });
+					hoveredName = name;
+					setState(hoveredName, { hover: true });
+					m.getCanvas().style.cursor = 'pointer';
+				});
+
+				m.on('mouseleave', FILL_LAYER, () => {
+					setState(hoveredName, { hover: false });
+					hoveredName = null;
+					m.getCanvas().style.cursor = '';
+				});
+
+				m.on('click', FILL_LAYER, (event) => {
+					const name = /** @type {string | undefined} */ (/** @type {any} */ (event.features?.[0])?.properties?.name);
+					const country = name ? byName.get(name) : undefined;
+					if (!country) return;
+					pendingClick = { slug: country.slug, lngLat: [event.lngLat.lng, event.lngLat.lat] };
+					if (country.slug === selected) applySelection(country.slug);
+					onCountryClick(country.slug);
+				});
+
+				layersReady = true;
+			});
+
+			instance.on('error', (event) => console.error('Mapbox error:', event.error));
+			map = instance;
+		})();
+
+		return () => {
+			cancelled = true;
+			instance?.remove();
+			map = null;
+		};
+	});
+</script>
+
+<div class="map" bind:this={container} data-testid="map" data-ready={layersReady}></div>
+
+{#if unavailable}
+	<p class="map-unavailable" role="status">
+		The map could not be loaded. Use the country list to choose a country.
+	</p>
+{/if}
+
+<style>
+	.map {
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		background: #070b16;
+	}
+
+	.map-unavailable {
+		position: absolute;
+		z-index: 1;
+		top: 1rem;
+		right: 1rem;
+		max-width: 20rem;
+		padding: 0.75rem 1rem;
+		background: rgba(0, 0, 0, 0.8);
+		border-radius: 5px;
+	}
+
+	/* Mapbox's own controls need a visible keyboard focus indicator on the dark map. */
+	.map :global(.mapboxgl-ctrl button:focus-visible),
+	.map :global(.mapboxgl-canvas:focus-visible) {
+		outline: 3px solid gold;
+		outline-offset: -3px;
+	}
+</style>

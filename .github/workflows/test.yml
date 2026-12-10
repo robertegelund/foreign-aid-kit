@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm audit --audit-level=low
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env:
+          CI: true
+      # Runs after the tests, which check figures from the committed snapshot.
+      # Only checks that the OECD API still answers in the format the site
+      # expects; does not fail the job, since the site builds from the snapshot.
+      - name: Fetch OECD aid data
+        run: npm run fetch-data || echo "::warning::Could not fetch OECD data."
