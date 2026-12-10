@@ -13,8 +13,8 @@
 	let { summary } = $props();
 </script>
 
-<section class="info-panel" id="info" aria-labelledby="info-title">
-	<h1 class="info-title" id="info-title" tabindex="-1">{summary.name}</h1>
+<section class="panel" id="info" aria-labelledby="info-title">
+	<h1 class="panel-title" id="info-title" tabindex="-1">{summary.name}</h1>
 
 	{#if summary.aid}
 		<div class="info-section">
@@ -40,28 +40,6 @@
 </section>
 
 <style>
-	.info-panel {
-		position: absolute;
-		z-index: 1;
-		bottom: 50px;
-		right: 25px;
-		width: min(650px, calc(100vw - 50px));
-		max-height: calc(100dvh - 100px);
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		background: rgba(0, 0, 0, 0.8);
-		border-radius: 5px;
-		box-sizing: border-box;
-		padding-bottom: 0.75rem;
-	}
-
-	.info-title {
-		font-size: 2.1rem;
-		margin: 0.67em 0;
-		padding: 0 1em;
-	}
-
 	.info-section {
 		display: flex;
 		justify-content: space-between;
@@ -117,20 +95,6 @@
 	}
 
 	@media (max-width: 760px) {
-		.info-panel {
-			right: 0;
-			bottom: 0;
-			width: 100%;
-			max-height: 55dvh;
-			border-radius: 5px 5px 0 0;
-		}
-
-		.info-title {
-			font-size: 1.6rem;
-			margin: 0.6em 0 0.3em;
-			padding: 0 1rem;
-		}
-
 		.info-section {
 			flex-direction: column;
 			gap: 0.75em;

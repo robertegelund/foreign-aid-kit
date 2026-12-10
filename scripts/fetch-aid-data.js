@@ -1,4 +1,6 @@
-// Fetches Norway's ODA disbursements to Africa from the OECD SDMX API and
+// Fetches Norway's ODA disbursements to every country on the map (and to each
+// continent as a whole) from the OECD SDMX API, plus what all DAC donors gave
+// each continent, and
 // writes them to src/lib/data/aid.json, which the site is prerendered from.
 //
 // Run with `npm run fetch-data`. The deploy workflow runs it before each build
@@ -9,8 +11,8 @@
 // MEASURE=206 (ODA disbursements), UNIT_MEASURE=USD, PRICE_BASE=V (current prices).
 // CSV is used instead of SDMX-JSON: with several recipients, the JSON response
 // has duplicate object keys per series, which JSON.parse silently collapses.
-import { writeFile } from 'node:fs/promises';
-import { AFRICA_CODE, COUNTRY_OECD_CODES } from '../src/lib/countries.js';
+import { readFile, writeFile } from 'node:fs/promises';
+import { CONTINENTS } from '../src/lib/continents.js';
 
 const OUTPUT = new URL('../src/lib/data/aid.json', import.meta.url);
 
@@ -64,14 +66,25 @@ const parseCsv = (csv) => {
 	return byRecipient;
 };
 
-const recipients = [AFRICA_CODE, ...new Set(Object.values(COUNTRY_OECD_CODES))];
-const norway = parseCsv(await fetchCsv(dacUrl('NOR', recipients.join('+'))));
-const dacToAfrica = parseCsv(await fetchCsv(dacUrl('DAC', AFRICA_CODE)))[AFRICA_CODE];
+// The map's countries carry their OECD recipient code (null where the OECD has
+// none, like Western Sahara). Only codes the OECD knows may be requested.
+/** @type {{ features: { properties: { code: string | null } }[] }} */
+const geojson = JSON.parse(await readFile(new URL('../static/data/countries.geojson', import.meta.url), 'utf8'));
+const regions = CONTINENTS.map((c) => c.code);
+const existing = JSON.parse(await readFile(OUTPUT, 'utf8'));
+// Countries Norway has never given to (e.g. Germany) are not OECD recipients and
+// would make the whole request fail, so ask only for codes already known to
+// have data, plus any new ones listed in the geojson that the OECD accepts.
+const countryCodes = [...new Set(geojson.features.map((f) => f.properties.code).filter((c) => c && c in existing.norway))];
 
-if (!norway[AFRICA_CODE]?.length || !dacToAfrica?.length) {
-	throw new Error('The OECD response is missing the Africa series; keeping the existing data.');
+const norway = parseCsv(await fetchCsv(dacUrl('NOR', [...regions, ...countryCodes].join('+'))));
+const dac = parseCsv(await fetchCsv(dacUrl('DAC', regions.join('+'))));
+
+const missing = regions.filter((code) => !norway[code]?.length || !dac[code]?.length);
+if (missing.length) {
+	throw new Error(`The OECD response is missing region series ${missing.join(', ')}; keeping the existing data.`);
 }
 
-const data = { fetchedAt: new Date().toISOString().slice(0, 10), norway, dacToAfrica };
+const data = { fetchedAt: new Date().toISOString().slice(0, 10), norway, dac };
 await writeFile(OUTPUT, JSON.stringify(data) + '\n');
 console.log(`Wrote ${Object.keys(norway).length} recipient series to ${OUTPUT.pathname}`);

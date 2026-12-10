@@ -25,8 +25,9 @@ test('front page shows the welcome panel and passes axe', async ({ page }) => {
 
 test('choosing Africa with the keyboard shows the Africa totals', async ({ page }) => {
 	await page.goto('./');
-	await page.getByRole('button', { name: 'Africa' }).focus();
+	await page.getByRole('link', { name: 'Africa' }).focus();
 	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/continent\/africa$/);
 	const heading = page.getByRole('heading', { level: 1, name: 'Africa' });
 	await expect(heading).toBeVisible();
 	await expect(heading).toBeFocused();
@@ -51,7 +52,9 @@ test('a country can be chosen from the country list with the keyboard only', asy
 	await page.keyboard.press('Enter');
 	await expect(countriesButton).toHaveAttribute('aria-expanded', 'true');
 	const list = page.getByRole('navigation', { name: 'Countries' });
-	await expect(list.getByRole('link')).toHaveCount(51);
+	await expect(list.getByRole('heading', { level: 3 })).toHaveText(['Africa', 'Europe', 'Asia']);
+	await expect(list.getByRole('list', { name: 'Africa' }).getByRole('link')).toHaveCount(51);
+	await expect(list.getByRole('link')).toHaveCount(136);
 	await waitForMap(page);
 	expect(await wcagViolations(page)).toEqual([]);
 	await shot(page, 'country-list');
@@ -64,6 +67,44 @@ test('a country can be chosen from the country list with the keyboard only', asy
 	await expect(page.getByText('697 million USD')).toBeVisible();
 	await expect(page.getByText('2.66 %')).toBeVisible();
 	await expect(page.locator('.total-aid-received')).toHaveText('Aid Received from 1964 to 2024:');
+	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeFocused();
+});
+
+for (const [slug, name, amount, share] of [
+	['europe', 'Europe', '5,316 million USD', '3.62 %'],
+	['asia', 'Asia', '17,809 million USD', '2.07 %']
+]) {
+	test(`${name} has its own page with totals`, async ({ page }) => {
+		await page.goto('./');
+		await page.getByRole('link', { name }).click();
+		await expect(page).toHaveURL(new RegExp(`/continent/${slug}$`));
+		await expect(page).toHaveTitle(`${name} – Foreign Aid Kit`);
+		await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+		await expect(page.getByText(amount)).toBeVisible();
+		await expect(page.getByText(share)).toBeVisible();
+		await expect(page.getByText(`of the world's total aid to ${name} is from Norway`)).toBeVisible();
+		await waitForMap(page);
+		expect(await wcagViolations(page)).toEqual([]);
+		await shot(page, slug);
+	});
+}
+
+test('European countries compare with Norway\'s aid to Europe', async ({ page }) => {
+	await page.goto('./country/ukraine');
+	await expect(page.getByText('2,365 million USD')).toBeVisible();
+	await expect(page.getByText('44.49 %')).toBeVisible();
+	await expect(page.getByText("of Norway's total aid to Europe went to Ukraine")).toBeVisible();
+	await page.goto('./country/turkiye');
+	await expect(page.getByRole('heading', { level: 1, name: 'Türkiye' })).toBeVisible();
+	expect(await wcagViolations(page)).toEqual([]);
+});
+
+test('closing the welcome panel on the front page shows the continent choice', async ({ page }) => {
+	await page.goto('./');
+	await page.getByRole('button', { name: 'About Foreign Aid Kit' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Choose continent' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Asia' })).toBeVisible();
+	expect(await wcagViolations(page)).toEqual([]);
 });
 
 test('Escape closes the country list and returns focus to its button', async ({ page }) => {
@@ -109,7 +150,10 @@ test('clicking a country on the map opens it, as before', async ({ page, isMobil
 	const y = box.y + (isMobile ? box.height * 0.25 : box.height / 2);
 	if (isMobile) await page.touchscreen.tap(x, y);
 	else {
+		// Hovering a country preloads its page, so the click does not wait for the network.
+		const preload = page.waitForRequest(/country\/uganda\/__data\.json/);
 		await page.mouse.move(x, y);
+		await preload;
 		await page.mouse.click(x, y);
 	}
 	await expect(page).toHaveURL(/\/country\/uganda$/);
@@ -121,7 +165,7 @@ test('the map canvas has an accessible name and keyboard focus', async ({ page }
 	await page.goto('./');
 	await waitForMap(page);
 	const canvas = page.locator('.mapboxgl-canvas');
-	await expect(canvas).toHaveAttribute('aria-label', /Interactive map of Africa/);
+	await expect(canvas).toHaveAttribute('aria-label', /^Interactive map\./);
 	await expect(canvas).toHaveAttribute('tabindex', '0');
 });
 

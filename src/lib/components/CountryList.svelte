@@ -1,16 +1,24 @@
 <script>
 	import { resolve } from '$app/paths';
+	import { CONTINENTS } from '#lib/continents.js';
 	import Icon from './Icon.svelte';
 
 	/**
 	 * @type {{
-	 *   countries: { name: string, slug: string }[],
+	 *   countries: { name: string, slug: string, continent: string }[],
 	 *   selected: string | null,
-	 *   onClose: () => void,
-	 *   onChoose: () => void
+	 *   onClose: () => void
 	 * }}
 	 */
-	let { countries, selected, onClose, onChoose } = $props();
+	let { countries, selected, onClose } = $props();
+
+	// One pass over the (already sorted) countries, grouped in continent order.
+	const groups = $derived.by(() => {
+		/** @type {Map<string, typeof countries>} */
+		const byContinent = new Map(CONTINENTS.map((c) => [c.slug, []]));
+		for (const country of countries) byContinent.get(country.continent)?.push(country);
+		return CONTINENTS.map((c) => ({ ...c, countries: byContinent.get(c.slug) ?? [] }));
+	});
 </script>
 
 <nav class="country-list" id="country-list" aria-labelledby="country-list-title">
@@ -20,19 +28,23 @@
 			<Icon name="close" />
 		</button>
 	</div>
-	<ul>
-		{#each countries as country (country.slug)}
-			<li>
-				<a
-					href={resolve('/country/[slug]', { slug: country.slug })}
-					aria-current={country.slug === selected ? 'page' : undefined}
-					onclick={onChoose}
-				>
-					{country.name}
-				</a>
-			</li>
+	<div class="groups">
+		{#each groups as group (group.slug)}
+			<h3 id="countries-{group.slug}">{group.name}</h3>
+			<ul aria-labelledby="countries-{group.slug}">
+				{#each group.countries as country (country.slug)}
+					<li>
+						<a
+							href={resolve('/country/[slug]', { slug: country.slug })}
+							aria-current={country.slug === selected ? 'page' : undefined}
+						>
+							{country.name}
+						</a>
+					</li>
+				{/each}
+			</ul>
 		{/each}
-	</ul>
+	</div>
 </nav>
 
 <style>
@@ -76,11 +88,26 @@
 		cursor: pointer;
 	}
 
+	.groups {
+		overflow-y: auto;
+		padding-bottom: 0.5rem;
+	}
+
+	h3 {
+		position: sticky;
+		top: 0;
+		margin: 0;
+		padding: 0.5rem 1rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: gold;
+		background: black;
+	}
+
 	ul {
 		list-style: none;
 		margin: 0;
-		padding: 0 0 0.5rem;
-		overflow-y: auto;
+		padding: 0;
 	}
 
 	a {

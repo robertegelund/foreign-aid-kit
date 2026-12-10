@@ -1,13 +1,14 @@
 # Foreign Aid Kit
 
-Foreign Aid Kit viser hvor mye offisiell utviklingshjelp (ODA) Norge har gitt til hvert land i Afrika, basert på tall fra OECD. Målet er å gjøre bistand mer gjennomsiktig. Appen er på engelsk.
+Foreign Aid Kit viser hvor mye offisiell utviklingshjelp (ODA) Norge har gitt til hvert land i Afrika, Europa og Asia, basert på tall fra OECD. Målet er å gjøre bistand mer gjennomsiktig. Appen er på engelsk.
 
 Live: <https://robertegelund.github.io/foreign-aid-kit/>
 
 ## Funksjoner
 
+- **Kontinenter:** Afrika, Europa og Asia har hver sin side (`/continent/europe` osv.) med Norges totale bistand og andel av all bistand fra DAC-landene.
 - **Kart (Mapbox):** naviger fritt, hold musepekeren over et land for å markere det, og klikk for å se tallene. Kartet kan også styres med tastatur (piltaster og pluss/minus) og har zoomknapper.
-- **Landliste:** alle land kan velges fra en liste (listeikonet), så alt innhold kan nås uten mus.
+- **Landliste:** alle land kan velges fra en liste gruppert per kontinent (listeikonet), så alt innhold kan nås uten mus.
 - **Egen side per land** (`/country/kenya` osv.): totalt beløp, Norges andel og en tidsserie. Sidene kan deles og lenkes til direkte.
 - **Graf med datatabell:** linjegrafen har en tabell under seg med alle verdier.
 - **Universell utforming:** laget for WCAG 2.1 AA (kravet for norsk offentlig sektor), med hopp-lenke, synlig tastaturfokus, responsivt oppsett ned til 320 px og redusert bevegelse når brukeren har bedt om det.
@@ -63,5 +64,7 @@ Se [Mapbox: How to use Mapbox securely](https://docs.mapbox.com/help/dive-deeper
 ## Data
 
 - Kilde: OECD, DAC2A «Aid (ODA) disbursements to countries and regions», målt som utbetalinger i løpende USD.
-- «Norges andel av verdens bistand til Afrika» er Norges sum delt på summen fra alle DAC-giverland samlet, over Norges egne år.
-- Vest-Sahara og Somaliland er ikke egne mottakere hos OECD og har derfor ingen tall.
+- «Norges andel av verdens bistand til et kontinent» er Norges sum delt på summen fra alle DAC-giverland samlet, over Norges egne år. For et land er andelen målt mot Norges sum til hele kontinentet.
+- Landgrenser: Afrika fra den opprinnelige filen, Europa og Asia fra [Natural Earth](https://www.naturalearthdata.com/) 1:110m (public domain), samlet i `static/data/countries.geojson` med OECD-kode og kontinent per land. Små stater som Singapore, Malta og Maldivene finnes ikke i 1:110m og er derfor ikke med.
+- Kontinent følger Natural Earth, bortsett fra Türkiye og Kypros, som OECD regner til Europa.
+- Land uten OECD-kode (Vest-Sahara, Somaliland) og land som ikke er bistandsmottakere (f.eks. Tyskland) viser «ingen data».

@@ -11,7 +11,7 @@ export const load = ({ params }) => {
 		summary: {
 			name: country.name,
 			aid: country.aid,
-			explanation: `of Norway's total aid to Africa went to ${country.name}`,
+			explanation: `of Norway's total aid to ${country.continentName} went to ${country.name}`,
 			chartLabel: `Aid from Norway to ${country.name} (million USD)`
 		}
 	};

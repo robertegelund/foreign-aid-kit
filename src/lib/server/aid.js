@@ -1,20 +1,29 @@
-// Build-time data layer. Runs only during prerendering (this is a server-only
-// module), so the OECD figures end up in the static HTML and no request to the
-// OECD API is made from visitors' browsers.
+// Build-time data layer. Runs only while prerendering (server-only module), so
+// the OECD figures end up in the static HTML and visitors never call the OECD API.
+// Everything is computed once when the module loads; lookups are O(1).
 import aid from '#lib/data/aid.json' with { type: 'json' };
-import geojsonText from '../../../static/data/africa.geojson?raw';
-import { AFRICA_CODE, COUNTRY_OECD_CODES, slugify } from '#lib/countries.js';
+import geojsonText from '../../../static/data/countries.geojson?raw';
+import { CONTINENTS, slugify } from '#lib/continents.js';
 
+/** @typedef {[number, number][]} Pairs */
 /** @typedef {{ year: number, value: number }} Point */
+/** @typedef {{ series: Point[], total: number, firstYear: number, lastYear: number, comparedTo: number }} Aid */
 
-/** @param {[number, number][]} pairs @returns {Point[]} */
-const toSeries = (pairs) => pairs.map(([year, value]) => ({ year, value }));
+const norway = /** @type {Record<string, Pairs>} */ (/** @type {unknown} */ (aid.norway));
+const dac = /** @type {Record<string, Pairs>} */ (/** @type {unknown} */ (aid.dac));
 
-/** @param {Point[]} series */
-const sum = (series) => series.reduce((total, point) => total + point.value, 0);
-
-/** @type {{ features: { properties: { name: string }, geometry: { type: string, coordinates: any } }[] }} */
-const geojson = JSON.parse(geojsonText);
+/**
+ * @param {Pairs | undefined} pairs
+ * @param {(range: { firstYear: number, lastYear: number }) => number} comparedTo
+ * @returns {Aid | null}
+ */
+const summarize = (pairs, comparedTo) => {
+	if (!pairs?.length) return null;
+	const series = pairs.map(([year, value]) => ({ year, value }));
+	const range = { firstYear: series[0].year, lastYear: series[series.length - 1].year };
+	const total = series.reduce((sum, point) => sum + point.value, 0);
+	return { series, total, ...range, comparedTo: comparedTo(range) };
+};
 
 /**
  * Centre of the bounding box of a country's largest polygon (so Angola is
@@ -25,70 +34,67 @@ const geojson = JSON.parse(geojsonText);
 const centerOf = (geometry) => {
 	/** @type {number[][][][]} */
 	const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-	const ring = polygons
-		.map((polygon) => polygon[0])
-		.reduce((largest, current) => (current.length > largest.length ? current : largest));
-	const lngs = ring.map((p) => p[0]);
-	const lats = ring.map((p) => p[1]);
+	let ring = polygons[0][0];
+	for (const polygon of polygons) if (polygon[0].length > ring.length) ring = polygon[0];
+	let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+	for (const [x, y] of ring) {
+		if (x < minX) minX = x;
+		if (x > maxX) maxX = x;
+		if (y < minY) minY = y;
+		if (y > maxY) maxY = y;
+	}
 	const round = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
-	return [
-		round((Math.min(...lngs) + Math.max(...lngs)) / 2),
-		round((Math.min(...lats) + Math.max(...lats)) / 2)
-	];
+	return [round((minX + maxX) / 2), round((minY + maxY) / 2)];
 };
 
-/** All countries in the map, sorted by name. */
+/** @type {{ features: { properties: { name: string, code: string | null, continent: string }, geometry: { type: string, coordinates: any } }[] }} */
+const geojson = JSON.parse(geojsonText);
+
+/** Every country on the map, sorted by name. */
 export const countries = geojson.features
-	.map((feature) => ({
-		name: feature.properties.name,
-		slug: slugify(feature.properties.name),
-		center: centerOf(feature.geometry)
+	.map(({ properties, geometry }) => ({
+		name: properties.name,
+		slug: slugify(properties.name),
+		continent: properties.continent,
+		code: properties.code,
+		center: centerOf(geometry)
 	}))
 	.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
-const norway = /** @type {Record<string, [number, number][]>} */ (/** @type {unknown} */ (aid.norway));
-const africaSeries = toSeries(norway[AFRICA_CODE]);
-const africaTotal = sum(africaSeries);
-const firstYear = africaSeries[0].year;
-const lastYear = africaSeries[africaSeries.length - 1].year;
-
-// Norway's share of all DAC donors' aid to Africa, over Norway's own year range.
-const dacToAfricaInRange = toSeries(/** @type {[number, number][]} */ (/** @type {unknown} */ (aid.dacToAfrica))).filter(
-	(point) => point.year >= firstYear && point.year <= lastYear
+const continentBySlug = new Map(
+	CONTINENTS.map((continent) => [
+		continent.slug,
+		{
+			...continent,
+			// Norway's share of what all DAC donors gave the continent, over Norway's own years.
+			aid: summarize(norway[continent.code], ({ firstYear, lastYear }) =>
+				(dac[continent.code] ?? []).reduce(
+					(sum, [year, value]) => (year >= firstYear && year <= lastYear ? sum + value : sum),
+					0
+				)
+			)
+		}
+	])
 );
 
-export const africa = {
-	name: 'Africa',
-	series: africaSeries,
-	total: africaTotal,
-	firstYear,
-	lastYear,
-	comparedTo: sum(dacToAfricaInRange)
-};
+const countryBySlug = new Map(countries.map((country) => [country.slug, country]));
+
+/** Data for the country list and the map: no aid figures, just what they need. */
+export const countryIndex = countries.map(({ name, slug, continent, center }) => ({ name, slug, continent, center }));
 
 export const fetchedAt = aid.fetchedAt;
 
 /** @param {string} slug */
+export const getContinent = (slug) => continentBySlug.get(slug) ?? null;
+
+/** @param {string} slug */
 export const getCountry = (slug) => {
-	const country = countries.find((c) => c.slug === slug);
+	const country = countryBySlug.get(slug);
 	if (!country) return null;
-
-	const code = /** @type {Record<string, string>} */ (COUNTRY_OECD_CODES)[country.name];
-	const pairs = code ? norway[code] : undefined;
-	if (!pairs || pairs.length === 0) {
-		return { name: country.name, slug, aid: null };
-	}
-
-	const series = toSeries(pairs);
+	const continent = /** @type {NonNullable<ReturnType<typeof getContinent>>} */ (getContinent(country.continent));
 	return {
-		name: country.name,
-		slug,
-		aid: {
-			series,
-			total: sum(series),
-			firstYear: series[0].year,
-			lastYear: series[series.length - 1].year,
-			comparedTo: africaTotal
-		}
+		...country,
+		continentName: continent.name,
+		aid: country.code ? summarize(norway[country.code], () => continent.aid?.total ?? 0) : null
 	};
 };

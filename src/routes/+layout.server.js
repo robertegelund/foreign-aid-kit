@@ -1,3 +1,3 @@
-import { countries, fetchedAt } from '#lib/server/aid.js';
+import { countryIndex, fetchedAt } from '#lib/server/aid.js';
 
-export const load = () => ({ countries, fetchedAt });
+export const load = () => ({ countries: countryIndex, fetchedAt });

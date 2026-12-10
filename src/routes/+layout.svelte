@@ -1,25 +1,30 @@
 <script>
 	import '#lib/app.css';
 	import { tick } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import AfricaMap from '#lib/components/AfricaMap.svelte';
+	import { NARROW_QUERY } from '#lib/constants.js';
 	import CountryList from '#lib/components/CountryList.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Intro from '#lib/components/Intro.svelte';
+	import WorldMap from '#lib/components/WorldMap.svelte';
 
 	let { data, children } = $props();
 
-	// The welcome panel is open on the front page, like before; country pages open straight on the data.
+	// The welcome panel is open on the front page, like before; other pages open straight on the data.
 	let introOpen = $state(page.route.id === '/');
 	let listOpen = $state(false);
-	/** @type {ReturnType<typeof AfricaMap> | undefined} */
-	let map = $state();
 
+	/** @type {{ kind: 'home' } | { kind: 'continent' | 'country', slug: string }} */
+	const view = $derived(
+		page.params.slug
+			? { kind: 'country', slug: page.params.slug }
+			: page.params.continent
+				? { kind: 'continent', slug: page.params.continent }
+				: { kind: 'home' }
+	);
 	const selected = $derived(page.params.slug ?? null);
-
-	const isNarrow = () => window.matchMedia('(max-width: 760px)').matches;
 
 	/** @param {string} id */
 	const focusById = async (id) => {
@@ -27,45 +32,29 @@
 		document.getElementById(id)?.focus();
 	};
 
+	// Opening a continent or country closes the welcome panel and moves focus to
+	// the new heading, so keyboard and screen reader users land on the data.
+	afterNavigate(({ to, type }) => {
+		if (type === 'enter' || !to) return;
+		const home = to.route.id === '/';
+		introOpen = home;
+		if (window.matchMedia(NARROW_QUERY).matches) listOpen = false;
+		if (!home) focusById('info-title');
+	});
+
 	const goHome = () => {
 		introOpen = true;
 		listOpen = false;
-		map?.flyHome();
-	};
-
-	const toggleIntro = () => {
-		introOpen = !introOpen;
-		if (introOpen && isNarrow()) listOpen = false;
-	};
-
-	const chooseAfrica = () => {
-		introOpen = false;
-		map?.flyAfrica();
-		focusById('info-title');
 	};
 
 	const toggleList = () => {
 		listOpen = !listOpen;
-		if (listOpen) {
-			if (isNarrow()) introOpen = false;
-			focusById('country-list-title');
-		}
+		if (listOpen) focusById('country-list-title');
 	};
 
 	const closeList = () => {
 		listOpen = false;
 		focusById('countries-button');
-	};
-
-	const chooseFromList = () => {
-		introOpen = false;
-		if (isNarrow()) listOpen = false;
-	};
-
-	/** @param {string} slug */
-	const chooseOnMap = (slug) => {
-		introOpen = false;
-		goto(resolve('/country/[slug]', { slug }));
 	};
 
 	/** @param {KeyboardEvent} event */
@@ -91,7 +80,7 @@
 			title="Get info"
 			aria-expanded={introOpen}
 			aria-controls="intro"
-			onclick={toggleIntro}
+			onclick={() => (introOpen = !introOpen)}
 		>
 			<Icon name="info" />
 		</button>
@@ -110,20 +99,24 @@
 	</nav>
 
 	{#if listOpen}
-		<CountryList countries={data.countries} {selected} onClose={closeList} onChoose={chooseFromList} />
+		<CountryList countries={data.countries} {selected} onClose={closeList} />
 	{/if}
 </header>
 
 <main id="main" tabindex="-1">
 	{#if introOpen}
-		<Intro onChooseAfrica={chooseAfrica} />
+		<Intro />
 	{/if}
 	<div class="page-content" hidden={introOpen}>
 		{@render children()}
 	</div>
 </main>
 
-<AfricaMap bind:this={map} countries={data.countries} {selected} onCountryClick={chooseOnMap} />
+<WorldMap
+	countries={data.countries}
+	{view}
+	onCountryClick={(slug) => goto(resolve('/country/[slug]', { slug }))}
+/>
 
 <footer class="visually-hidden">
 	Data: OECD DAC2A, official development assistance (ODA) disbursements in current USD, retrieved

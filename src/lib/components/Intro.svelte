@@ -1,8 +1,6 @@
 <script>
 	import { asset } from '$app/paths';
-
-	/** @type {{ onChooseAfrica: () => void }} */
-	let { onChooseAfrica } = $props();
+	import ContinentLinks from './ContinentLinks.svelte';
 </script>
 
 <section class="intro" id="intro" aria-labelledby="intro-title">
@@ -40,9 +38,7 @@
 
 	<div class="choose-continent">
 		<h3 class="choose-continent-headline" id="choose-continent">Choose continent</h3>
-		<ul aria-labelledby="choose-continent">
-			<li><button type="button" class="choose-continent-africa" onclick={onChooseAfrica}>Africa</button></li>
-		</ul>
+		<ContinentLinks labelledby="choose-continent" />
 	</div>
 </section>
 
@@ -115,12 +111,6 @@
 		padding: 0 2em 2em 2em;
 	}
 
-	.choose-continent ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
 	.choose-continent-headline {
 		color: gold;
 		font-size: 1rem;
@@ -128,21 +118,6 @@
 		margin: 0;
 		padding: 0.3em 2em;
 		letter-spacing: 0.05rem;
-	}
-
-	.choose-continent-africa {
-		font: inherit;
-		background: none;
-		border: none;
-		color: greenyellow;
-		cursor: pointer;
-		padding: 0.3em 2em;
-		min-height: 44px;
-		letter-spacing: 0.05rem;
-	}
-
-	.choose-continent-africa:hover {
-		text-transform: uppercase;
 	}
 
 	@media (max-width: 900px) {
@@ -188,7 +163,7 @@
 		}
 
 		.choose-continent-headline,
-		.choose-continent-africa {
+		.choose-continent :global(a) {
 			padding-left: 0;
 		}
 	}

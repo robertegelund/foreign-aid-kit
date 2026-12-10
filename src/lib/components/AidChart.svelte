@@ -26,7 +26,8 @@
 		const maxValue = Math.max(...values, 0);
 		const minValue = Math.min(...values, 0);
 		const step = niceStep(((maxValue - minValue) * 1.1) / 4 || 1);
-		const min = Math.floor(minValue / step) * step;
+		// Tiny negative values (repayments) would otherwise add a whole empty band below zero.
+		const min = minValue < -0.02 * maxValue ? Math.floor(minValue / step) * step : 0;
 		const max = Math.max(Math.ceil((maxValue * 1.1) / step) * step, step);
 		const ticks = [];
 		for (let t = min; t <= max + step / 2; t += step) ticks.push(Math.round(t * 1e6) / 1e6);
@@ -56,8 +57,12 @@
 		return ticks;
 	});
 
+	// Screen positions, computed once per size change and shared by the line,
+	// the markers and the tooltip.
+	const points = $derived(series.map((p) => ({ ...p, px: x(p.year), py: y(p.value) })));
+
 	const path = $derived(
-		series.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.year).toFixed(1)},${y(p.value).toFixed(1)}`).join('')
+		points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.px.toFixed(1)},${p.py.toFixed(1)}`).join('')
 	);
 
 	/** @param {number} value */
@@ -76,20 +81,24 @@
 		const svg = /** @type {SVGSVGElement} */ (event.currentTarget);
 		const rect = svg.getBoundingClientRect();
 		const px = ((event.clientX - rect.left) / rect.width) * width;
-		let nearest = 0;
-		series.forEach((p, i) => {
-			if (Math.abs(x(p.year) - px) < Math.abs(x(series[nearest].year) - px)) nearest = i;
-		});
-		active = nearest;
+		// Points are sorted by year, so binary-search for the nearest one: O(log n) per move.
+		let lo = 0;
+		let hi = points.length - 1;
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1;
+			if (points[mid].px < px) lo = mid + 1;
+			else hi = mid;
+		}
+		active = lo > 0 && px - points[lo - 1].px < points[lo].px - px ? lo - 1 : lo;
 	};
 
 	const tooltip = $derived.by(() => {
 		if (active === null) return null;
-		const point = series[active];
+		const point = points[active];
+		if (!point) return null;
 		const text = `${point.year}: ${formatValue(point.value)} million USD`;
 		const boxWidth = text.length * 6.6 + 16;
-		const px = x(point.year);
-		const py = y(point.value);
+		const { px, py } = point;
 		const left = Math.min(Math.max(px - boxWidth / 2, 0), width - boxWidth);
 		const top = py - 38 < 0 ? py + 10 : py - 38;
 		return { point, text, boxWidth, px, py, left, top };
@@ -124,8 +133,8 @@
 			{/each}
 
 			<path class="line" d={path} />
-			{#each series as point (point.year)}
-				<circle class="marker" cx={x(point.year)} cy={y(point.value)} r="3" />
+			{#each points as point (point.year)}
+				<circle class="marker" cx={point.px} cy={point.py} r="3" />
 			{/each}
 
 			{#if tooltip}
