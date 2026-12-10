@@ -1,35 +1,43 @@
 {
   "name": "foreign-aid-kit",
-  "version": "1.0.0",
-  "description": "* The Foreign Aid Kit project is made with the goal of making foreign aid transfers more transparent. * In this early prototype the user can navigate in a Mapbox map. By clicking on each African country, foreign aid information will appear in a Highcharts graph section.",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Foreign Aid Kit makes Norwegian foreign aid to Africa more transparent: explore OECD aid data per country on a Mapbox map.",
+  "type": "module",
+  "imports": {
+    "#lib": "./src/lib/index.js",
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
-    "build": "webpack",
-    "dev": "webpack serve"
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "fetch-data": "node scripts/fetch-aid-data.js",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json",
+    "test": "playwright test"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/robertegelund/foreign-aid-kit-master.git"
+    "url": "git+https://github.com/robertegelund/foreign-aid-kit.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/robertegelund/foreign-aid-kit-master/issues"
+  "engines": {
+    "node": ">=22.17"
   },
-  "homepage": "https://github.com/robertegelund/foreign-aid-kit-master#readme",
   "devDependencies": {
-    "@babel/core": "^7.18.13",
-    "@babel/preset-env": "^7.18.10",
-    "babel-loader": "^8.2.5",
-    "css-loader": "^6.7.1",
-    "dotenv": "^17.4.2",
-    "html-webpack-plugin": "^5.5.0",
-    "sass": "^1.54.8",
-    "sass-loader": "^13.0.2",
-    "style-loader": "^3.3.1",
-    "webpack": "^5.74.0",
-    "webpack-cli": "^7.2.2",
-    "webpack-dev-server": "^6.0.0"
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^24.19.5",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "mapbox-gl": "^3.37.0"
   }
 }

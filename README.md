@@ -1,25 +1,70 @@
-# Foreign Aid Kit - African Overview with Mapbox and Highcharts
+# Foreign Aid Kit
 
-* The Foreign Aid Kit project is made with the goal of making foreign aid transfers more transparent.
-* In this early prototype the user can navigate in a Mapbox map. By clicking on each African country, foreign aid information will appear in a Highcharts graph section.
+Foreign Aid Kit viser hvor mye offisiell utviklingshjelp (ODA) Norge har gitt til hvert land i Afrika, Europa og Asia, basert på tall fra OECD. Målet er å gjøre bistand mer gjennomsiktig. Appen er på engelsk.
 
-## Setup
+Live: <https://robertegelund.github.io/foreign-aid-kit/>
 
-1. `npm install`
-2. Copy `.env.example` to `.env` and fill in your real `MAPBOX_API_KEY` from your [Mapbox](https://account.mapbox.com/) account
-3. `npm run dev` to start the dev server, or `npm run build` to build to `dist/`
+## Funksjoner
 
-The map style/theme (`MAPBOX_STYLE`) is not a secret — it's a plain constant in [src/constants.js](src/constants.js). Change it there if you want a different Mapbox style.
+- **Kontinenter:** Afrika, Europa og Asia har hver sin side (`/continent/europe` osv.) med Norges totale bistand og andel av all bistand fra DAC-landene.
+- **Kart (Mapbox):** naviger fritt, hold musepekeren over et land for å markere det, og klikk for å se tallene. Kartet kan også styres med tastatur (piltaster og pluss/minus) og har zoomknapper.
+- **Landliste:** alle land kan velges fra en liste gruppert per kontinent (listeikonet), så alt innhold kan nås uten mus.
+- **Egen side per land** (`/country/kenya` osv.): totalt beløp, Norges andel og en tidsserie. Sidene kan deles og lenkes til direkte.
+- **Graf med datatabell:** linjegrafen har en tabell under seg med alle verdier.
+- **Universell utforming:** laget for WCAG 2.1 AA (kravet for norsk offentlig sektor), med hopp-lenke, synlig tastaturfokus, responsivt oppsett ned til 320 px og redusert bevegelse når brukeren har bedt om det.
 
-`.env` is gitignored and read at build time via `webpack.DefinePlugin` — no secrets are committed to the repo.
+## Teknologi
 
-## Deployment (GitHub Pages)
+| Del | Teknologi |
+|---|---|
+| Rammeverk | SvelteKit 3 (Svelte 5) med `adapter-static`; alle sider forhåndsrendres ved bygg |
+| Kart | Mapbox GL JS 3 (npm), lastes først etter at siden er vist |
+| Graf | Egen SVG-komponent (`src/lib/components/AidChart.svelte`) |
+| Data | OECD DAC2A via SDMX-API, hentet ved bygg til `src/lib/data/aid.json` |
+| Hosting | GitHub Pages via GitHub Actions |
+| Test | Playwright og axe-core |
 
-The site is deployed automatically by [.github/workflows/deploy.yml](.github/workflows/deploy.yml) on every push to `master`: it builds the project, copies `data/` and `images/` alongside the bundle, and publishes `dist/` to GitHub Pages. No build output is committed to the repo.
+Besøkende henter ingen data fra OECD. Tallene ligger i HTML-en, og siden fungerer selv om kartet ikke laster.
 
-One-time setup in the GitHub repo settings:
+## Kom i gang
 
-1. **Settings → Secrets and variables → Actions** — add a repository secret `MAPBOX_API_KEY` matching `.env.example`.
-2. **Settings → Pages → Source** — set to **GitHub Actions** (it currently serves the committed `index.html`/`bundle*.js` at the repo root — switching this is what makes the workflow take over).
+Krever Node.js 22.17 eller nyere.
 
-Once both are done, the old root-level `index.html`, `bundle*.js` and `bundle*.js.map` are no longer used and can be deleted.
+```bash
+npm install
+cp .env.example .env   # fyll inn MAPBOX_API_KEY
+npm run dev
+```
+
+| Kommando | Hva den gjør |
+|---|---|
+| `npm run dev` | Utviklingsserver |
+| `npm run build` | Bygger statiske filer til `build/` |
+| `npm run preview` | Serverer bygget lokalt |
+| `npm run fetch-data` | Henter ferske tall fra OECD til `src/lib/data/aid.json` |
+| `npm run check` | Typesjekk med svelte-check |
+| `npm test` | Playwright-tester med axe (bygger med falsk Mapbox-token og stubbet kartstil) |
+
+Uten `MAPBOX_API_KEY` bygges siden likevel. Da vises en melding om at kartet ikke kunne lastes, og landlisten fungerer som før.
+
+## Mapbox-token
+
+Tokenet havner i nettleserkoden uansett, så det er ikke hemmelig. Beskytt det slik:
+
+1. Lag et eget **public token** (`pk.`) for denne appen i Mapbox-kontoen, med bare offentlige scopes. Ikke bruk standard-tokenet; det kan ikke begrenses.
+2. Begrens tokenet til `https://robertegelund.github.io/foreign-aid-kit/` og `http://localhost:5173` (URL-restriksjoner).
+3. Legg det inn som repository-secret `MAPBOX_API_KEY` (Settings → Secrets and variables → Actions).
+
+Se [Mapbox: How to use Mapbox securely](https://docs.mapbox.com/help/dive-deeper/how-to-use-mapbox-securely/).
+
+## Deploy
+
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml) bygger og publiserer til GitHub Pages ved hver push til `master`, og i tillegg den 3. hver måned for å hente nye OECD-tall. Hvis OECD-API-et ikke svarer, bygges siden fra tallene som ligger i repoet. [.github/workflows/test.yml](.github/workflows/test.yml) kjører audit, typesjekk og tester på pull requests.
+
+## Data
+
+- Kilde: OECD, DAC2A «Aid (ODA) disbursements to countries and regions», målt som utbetalinger i løpende USD.
+- «Norges andel av verdens bistand til et kontinent» er Norges sum delt på summen fra alle DAC-giverland samlet, over Norges egne år. For et land er andelen målt mot Norges sum til hele kontinentet.
+- Landgrenser: Afrika fra den opprinnelige filen, Europa og Asia fra [Natural Earth](https://www.naturalearthdata.com/) 1:110m (public domain), samlet i `static/data/countries.geojson` med OECD-kode og kontinent per land. Små stater som Singapore, Malta og Maldivene finnes ikke i 1:110m og er derfor ikke med.
+- Kontinent følger Natural Earth, bortsett fra Türkiye og Kypros, som OECD regner til Europa.
+- Land uten OECD-kode (Vest-Sahara, Somaliland) og land som ikke er bistandsmottakere (f.eks. Tyskland) viser «ingen data».
