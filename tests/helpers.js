@@ -28,6 +28,14 @@ export const wcagViolations = async (page) => {
 /** @param {import('@playwright/test').Page} page */
 export const waitForMap = (page) => page.locator('[data-testid="map"][data-ready="true"]').waitFor();
 
+/** Wait until the map is ready and the camera has stopped moving. @param {import('@playwright/test').Page} page */
+export const waitForMapIdle = async (page) => {
+	await waitForMap(page);
+	// The selection animation starts right after the layers are ready.
+	await page.waitForTimeout(100);
+	await page.locator('[data-testid="map"][data-moving="false"]').waitFor();
+};
+
 /** @param {import('@playwright/test').Page} page */
 export const hasHorizontalScroll = (page) =>
 	page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

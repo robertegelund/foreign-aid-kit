@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hasHorizontalScroll, stubMapbox, waitForMap, wcagViolations } from './helpers.js';
+import { hasHorizontalScroll, stubMapbox, waitForMap, waitForMapIdle, wcagViolations } from './helpers.js';
 
 const SHOTS = process.env.SCREENSHOT_DIR;
 
@@ -98,7 +98,7 @@ test('countries without OECD data say so', async ({ page }) => {
 
 test('clicking a country on the map opens it, as before', async ({ page, isMobile }) => {
 	await page.goto('./country/kenya');
-	await waitForMap(page);
+	await waitForMapIdle(page);
 	const canvas = page.locator('.mapboxgl-canvas');
 	const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await canvas.boundingBox());
 	// Kenya is centred at zoom 4 in the part of the map the info panel does not

@@ -9,6 +9,7 @@ export default defineConfig({
 	reporter: 'list',
 	use: {
 		baseURL: 'http://localhost:4173/foreign-aid-kit/',
+		trace: 'retain-on-failure',
 		launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
 		...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {})
 	},

@@ -26,6 +26,15 @@ jobs:
       - run: npm test
         env:
           CI: true
+          # Full Chromium in new headless mode, like local Chrome, instead of
+          # the headless shell (the map tests need real WebGL input handling).
+          PLAYWRIGHT_CHANNEL: chromium
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
       # Runs after the tests, which check figures from the committed snapshot.
       # Only checks that the OECD API still answers in the format the site
       # expects; does not fail the job, since the site builds from the snapshot.

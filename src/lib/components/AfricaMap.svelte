@@ -22,6 +22,8 @@
 	let map = $state(null);
 	let layersReady = $state(false);
 	let unavailable = $state(false);
+	/** True while the camera animates; exposed as data-moving for tests. */
+	let moving = $state(false);
 
 	/** @type {string | null} */
 	let hoveredName = null;
@@ -171,6 +173,8 @@
 				layersReady = true;
 			});
 
+			instance.on('movestart', () => (moving = true));
+			instance.on('moveend', () => (moving = false));
 			instance.on('error', (event) => console.error('Mapbox error:', event.error));
 			map = instance;
 		})();
@@ -183,7 +187,7 @@
 	});
 </script>
 
-<div class="map" bind:this={container} data-testid="map" data-ready={layersReady}></div>
+<div class="map" bind:this={container} data-testid="map" data-ready={layersReady} data-moving={moving}></div>
 
 {#if unavailable}
 	<p class="map-unavailable" role="status">
