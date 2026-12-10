@@ -18,11 +18,31 @@ const OUTPUT = new URL('../src/lib/data/aid.json', import.meta.url);
 const dacUrl = (donor, recipients) =>
 	`https://sdmx.oecd.org/public/rest/data/OECD.DCD.FSD,DSD_DAC2@DF_DAC2A,1.6/${donor}.${recipients}.206.USD.V?format=csvfile`;
 
-/** @param {string} url */
+const HEADERS = {
+	Accept: 'application/vnd.sdmx.data+csv; charset=utf-8',
+	'User-Agent': 'foreign-aid-kit-build (+https://github.com/robertegelund/foreign-aid-kit)'
+};
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Fetch with a few retries, since the OECD API sometimes answers 429/5xx. @param {string} url */
 const fetchCsv = async (url) => {
-	const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-	if (!response.ok) throw new Error(`OECD API request failed with status ${response.status}: ${url}`);
-	return response.text();
+	let lastError;
+	for (let attempt = 1; attempt <= 3; attempt++) {
+		try {
+			const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(60_000) });
+			if (response.ok) return response.text();
+			lastError = new Error(`OECD API request failed with status ${response.status}: ${url}`);
+		} catch (error) {
+			lastError = error;
+		}
+		if (attempt < 3) {
+			console.warn(`${lastError instanceof Error ? lastError.message : lastError} (attempt ${attempt}, retrying)`);
+			await sleep(attempt * 15_000);
+		}
+	}
+	throw lastError;
 };
 
 /** @param {string} csv @returns {Record<string, [number, number][]>} */
