@@ -135,7 +135,6 @@
 			left: 0.5rem;
 			right: 0.5rem;
 			width: auto;
-			max-height: calc(100dvh - 90px);
 			background: black;
 		}
 	}
