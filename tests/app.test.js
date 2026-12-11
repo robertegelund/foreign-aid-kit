@@ -163,9 +163,17 @@ test('countries without OECD data say so', async ({ page }) => {
 
 test("the front page shows Norway's total aid next to the continent choice", async ({ page }) => {
 	await open(page, './');
+	// In the welcome panel, shown when the page opens…
+	const intro = page.locator('#intro .norway-total');
+	await expect(intro.locator('.total-aid-received')).toHaveText('Aid Given by Norway from 1960 to 2024:');
+	await expect(intro.locator('.total-aid-amount')).toHaveText('86,776 million USD');
+	await shot(page, 'intro-total');
+	// …and in the continent panel behind it.
 	await page.getByRole('button', { name: 'About Foreign Aid Kit' }).click();
-	await expect(page.locator('.norway-total .total-aid-received')).toHaveText('Aid Given by Norway from 1960 to 2024:');
-	await expect(page.locator('.norway-total .total-aid-amount')).toHaveText('86,776 million USD');
+	const panel = page.locator('.panel .norway-total');
+	await expect(panel.locator('.total-aid-received')).toHaveText('Aid Given by Norway from 1960 to 2024:');
+	await expect(panel.locator('.total-aid-amount')).toHaveText('86,776 million USD');
+	await expect(page.getByText('to all developing countries')).toHaveCount(0);
 	await expect(page.locator('.panel .source')).toContainText('OECD');
 	expect(await wcagViolations(page)).toEqual([]);
 	await shot(page, 'front-total');

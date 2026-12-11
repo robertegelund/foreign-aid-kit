@@ -1,6 +1,8 @@
 <script>
 	import { asset } from '$app/paths';
+	import { page } from '$app/state';
 	import ContinentLinks from './ContinentLinks.svelte';
+	import NorwayTotal from './NorwayTotal.svelte';
 </script>
 
 <section class="intro" id="intro" aria-labelledby="intro-title">
@@ -9,6 +11,12 @@
 		Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and
 		foreign aid spending more transparent.
 	</p>
+
+	{#if page.data.total}
+		<div class="intro-total">
+			<NorwayTotal total={page.data.total} />
+		</div>
+	{/if}
 
 	<div class="intro-grid">
 		<div class="img-text-container">
@@ -112,6 +120,12 @@
 		padding: 0 6.5em 2em;
 	}
 
+	/* Norway's total, right under the welcome text so it is seen at once. */
+	.intro-total {
+		align-self: stretch;
+		padding: 0.5em 6.5em 0;
+	}
+
 	.choose-continent-headline {
 		color: gold;
 		font-size: 1rem;
@@ -139,6 +153,10 @@
 		.choose-continent {
 			padding: 0 2em 2em;
 		}
+
+		.intro-total {
+			padding: 0.5em 2em 0;
+		}
 	}
 
 	@media (max-width: 760px) {
@@ -164,6 +182,10 @@
 
 		.choose-continent {
 			padding: 0 1rem 1.5em;
+		}
+
+		.intro-total {
+			padding: 0.25em 1rem 0;
 		}
 	}
 </style>

@@ -1,7 +1,7 @@
 <script>
 	import ContinentLinks from '#lib/components/ContinentLinks.svelte';
 	import DataSource from '#lib/components/DataSource.svelte';
-	import { formatMillions } from '#lib/format.js';
+	import NorwayTotal from '#lib/components/NorwayTotal.svelte';
 
 	let { data } = $props();
 </script>
@@ -18,12 +18,8 @@
 		</div>
 
 		{#if data.total}
-			<div class="norway-total">
-				<p class="total-aid-received">
-					<span class="total-aid">Aid Given</span> by Norway from {data.total.firstYear} to {data.total.lastYear}:
-				</p>
-				<p class="total-aid-amount">{formatMillions(data.total.total)} million USD</p>
-				<p class="aid-explanation">to all developing countries</p>
+			<div class="total">
+				<NorwayTotal total={data.total} />
 			</div>
 		{/if}
 	</div>
@@ -49,30 +45,8 @@
 		padding: 0 2.1rem;
 	}
 
-	.norway-total {
+	.total {
 		padding: 1.6rem 2.1rem 0.5rem;
-	}
-
-	.norway-total p {
-		margin: 0;
-	}
-
-	.total-aid-received {
-		padding-bottom: 10px;
-	}
-
-	.total-aid {
-		color: gold;
-	}
-
-	.total-aid-amount {
-		color: greenyellow;
-		font-size: 1.5rem;
-	}
-
-	.aid-explanation {
-		font-size: 0.8rem;
-		margin-top: 0.4em !important;
 	}
 
 	@media (max-width: 760px) {
@@ -80,7 +54,7 @@
 			padding: 0 1rem;
 		}
 
-		.norway-total {
+		.total {
 			padding: 0.75rem 1rem 0;
 		}
 	}
