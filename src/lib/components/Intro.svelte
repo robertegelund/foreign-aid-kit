@@ -80,7 +80,7 @@
 
 	.intro-title {
 		color: rgb(180, 178, 178);
-		margin: 0 0 0.75rem;
+		margin: 0 0 clamp(0.75rem, 2.5dvh, 1.5rem);
 		letter-spacing: 0.2rem;
 		font-size: 2.3rem;
 	}
@@ -97,11 +97,13 @@
 		letter-spacing: 0.05rem;
 	}
 
+	/* Air above and below the examples; less on low screens, so the panel
+	   still fits without scrolling. */
 	.intro-grid {
 		display: grid;
 		grid-template-columns: repeat(2, 1fr);
 		gap: 2.5rem;
-		padding: 1.25rem 0;
+		padding: clamp(1.25rem, 5dvh, 2.75rem) 0;
 	}
 
 	.img-text-container {
@@ -159,7 +161,7 @@
 		.intro-grid {
 			grid-template-columns: 1fr;
 			gap: 0.75rem;
-			padding: 1rem 0;
+			padding: clamp(1rem, 3dvh, 1.75rem) 0;
 		}
 
 		.img-text-container {
