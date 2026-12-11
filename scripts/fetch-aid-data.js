@@ -76,6 +76,8 @@ const parseCsv = (csv) => {
 /** @type {{ features: { properties: { code: string | null } }[] }} */
 const geojson = JSON.parse(await readFile(new URL('../static/data/countries.geojson', import.meta.url), 'utf8'));
 const regions = CONTINENTS.map((c) => c.code);
+// DPGC: all developing countries, for Norway's total on the front page.
+const TOTAL = 'DPGC';
 const existing = JSON.parse(await readFile(OUTPUT, 'utf8'));
 // Countries Norway has never given to (e.g. Germany) are not OECD recipients and
 // would make the whole request fail, so ask only for codes that already have a
@@ -84,10 +86,13 @@ const existing = JSON.parse(await readFile(OUTPUT, 'utf8'));
 // aid.json by hand (an empty list is enough) to include it in later fetches.
 const countryCodes = [...new Set(geojson.features.map((f) => f.properties.code).filter((c) => c && c in existing.norway))];
 
-const norway = parseCsv(await fetchCsv(dacUrl('NOR', [...regions, ...countryCodes].join('+'))));
+const norway = parseCsv(await fetchCsv(dacUrl('NOR', [TOTAL, ...regions, ...countryCodes].join('+'))));
 const dac = parseCsv(await fetchCsv(dacUrl('DAC', regions.join('+'))));
 
-const missing = regions.filter((code) => !norway[code]?.length || !dac[code]?.length);
+const missing = [
+	...regions.filter((code) => !norway[code]?.length || !dac[code]?.length),
+	...(norway[TOTAL]?.length ? [] : [TOTAL])
+];
 if (missing.length) {
 	throw new Error(`The OECD response is missing region series ${missing.join(', ')}; keeping the existing data.`);
 }

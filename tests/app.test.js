@@ -16,6 +16,9 @@ test('front page shows the welcome panel and passes axe', async ({ page }) => {
 	await open(page, './');
 	await expect(page).toHaveTitle('Foreign Aid Kit');
 	await expect(page.getByRole('heading', { name: /Foreign\/Aid\/Kit/ })).toBeVisible();
+	await expect(page.locator('.paragraph-welcome')).toHaveText(
+		"Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and foreign aid spending more transparent."
+	);
 	await expect(page.getByRole('button', { name: 'About Foreign Aid Kit' })).toHaveAttribute('aria-expanded', 'true');
 	await waitForMap(page);
 	expect(await wcagViolations(page)).toEqual([]);
@@ -156,6 +159,16 @@ test('countries without OECD data say so', async ({ page }) => {
 	await open(page, './country/western-sahara');
 	await expect(page.getByText('No OECD-reported aid data is available for Western Sahara.')).toBeVisible();
 	expect(await wcagViolations(page)).toEqual([]);
+});
+
+test("the front page shows Norway's total aid next to the continent choice", async ({ page }) => {
+	await open(page, './');
+	await page.getByRole('button', { name: 'About Foreign Aid Kit' }).click();
+	await expect(page.locator('.norway-total .total-aid-received')).toHaveText('Aid Given by Norway from 1960 to 2024:');
+	await expect(page.locator('.norway-total .total-aid-amount')).toHaveText('86,776 million USD');
+	await expect(page.locator('.panel .source')).toContainText('OECD');
+	expect(await wcagViolations(page)).toEqual([]);
+	await shot(page, 'front-total');
 });
 
 test('small amounts are not rounded down to zero', async ({ page }) => {
