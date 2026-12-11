@@ -1,4 +1,5 @@
 <script>
+	import { scrollHint } from '#lib/scroll-hint.js';
 	import AidChart from './AidChart.svelte';
 	import DataSource from './DataSource.svelte';
 	import { formatMillions, formatPercentage } from '#lib/format.js';
@@ -14,7 +15,7 @@
 	let { summary } = $props();
 </script>
 
-<section class="panel" id="info" aria-labelledby="info-title">
+<section class="panel scroll-hint" {@attach scrollHint} id="info" aria-labelledby="info-title">
 	<h1 class="panel-title" id="info-title" tabindex="-1">{summary.name}</h1>
 
 	{#if summary.aid}

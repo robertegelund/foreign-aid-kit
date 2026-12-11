@@ -8,6 +8,8 @@ Live: <https://robertegelund.github.io/foreign-aid-kit/>
 
 - **Kontinenter:** Afrika, Europa og Asia har hver sin side (`/continent/europe` osv.) med Norges totale bistand og andel av all bistand fra DAC-landene.
 - **Kart (Mapbox):** naviger fritt, hold musepekeren over et land for å markere det, og klikk for å se tallene. Kartet kan også styres med tastatur (piltaster og pluss/minus) og har zoomknapper.
+- **Tilpasset zoom:** et valgt kontinent vises så stort som mulig til venstre for statistikkboksen (over den på mobil), og et valgt land vises i sin helhet, sentrert i den ledige delen av kartet. Tilpasningen bruker landenes faktiske grenser, ikke en firkant rundt dem (`src/lib/fit.js`), så kontinentet kan gli forbi verktøylinjen og boksen uten at noen grense skjæres av.
+- **Ingen synlige rullefelt:** bokser som er for høye for skjermen ruller fortsatt med mus, berøring og tastatur, men viser en uttoning i kanten der det er mer innhold i stedet for et rullefelt.
 - **Landliste:** alle land kan velges fra en liste gruppert per kontinent (listeikonet), så alt innhold kan nås uten mus.
 - **Egen side per land** (`/country/kenya` osv.): totalt beløp, Norges andel og en tidsserie. Sidene kan deles og lenkes til direkte.
 - **Graf med datatabell:** linjegrafen har en tabell under seg med alle verdier.

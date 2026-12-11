@@ -90,3 +90,27 @@ a {
 		padding: 0 1rem;
 	}
 }
+
+/* Boxes that may scroll (the panels, the intro, the country list, the data
+   table) never show a scrollbar. They still scroll with the mouse wheel,
+   touch and keyboard, and the scrollHint attachment (scroll-hint.js) fades
+   out the edge where more content is hidden instead. */
+.scroll-hint {
+	scrollbar-width: none;
+}
+
+.scroll-hint::-webkit-scrollbar {
+	display: none;
+}
+
+.scroll-hint[data-fade='bottom'] {
+	mask-image: linear-gradient(to bottom, black calc(100% - 2.5rem), transparent);
+}
+
+.scroll-hint[data-fade='top'] {
+	mask-image: linear-gradient(to top, black calc(100% - 2.5rem), transparent);
+}
+
+.scroll-hint[data-fade='both'] {
+	mask-image: linear-gradient(to bottom, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+}

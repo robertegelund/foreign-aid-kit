@@ -1,11 +1,15 @@
 <script>
+	import { scrollHint } from '#lib/scroll-hint.js';
 	import { formatValue } from '#lib/format.js';
 
 	/** @type {{ series: { year: number, value: number }[], label: string }} */
 	let { series, label } = $props();
 
 	const uid = $props.id();
-	const height = 180;
+	// A lower chart on small screens, so the whole panel fits without scrolling.
+	let windowWidth = $state(1280);
+	let windowHeight = $state(800);
+	const height = $derived(windowWidth <= 760 ? 120 : windowHeight < 760 ? 130 : 180);
 	const margin = { top: 12, right: 25, bottom: 28, left: 44 };
 
 	// Server rendering has no layout, so start from a typical panel width.
@@ -37,7 +41,7 @@
 	const firstYear = $derived(series[0].year);
 	const lastYear = $derived(series[series.length - 1].year);
 	const innerWidth = $derived(Math.max(width - margin.left - margin.right, 10));
-	const innerHeight = height - margin.top - margin.bottom;
+	const innerHeight = $derived(height - margin.top - margin.bottom);
 
 	/** @param {number} year */
 	const x = (year) =>
@@ -105,6 +109,8 @@
 	});
 </script>
 
+<svelte:window bind:innerWidth={windowWidth} bind:innerHeight={windowHeight} />
+
 <figure class="chart" aria-labelledby="{uid}-caption">
 	<figcaption class="visually-hidden" id="{uid}-caption">{label}</figcaption>
 	<div class="plot" bind:clientWidth={width}>
@@ -152,7 +158,7 @@
 	<details class="data-table">
 		<summary>Show data table</summary>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollable regions must be keyboard reachable) -->
-		<div class="table-scroll" tabindex="0" role="region" aria-label="Data table: {label}">
+		<div class="table-scroll scroll-hint" {@attach scrollHint} tabindex="0" role="region" aria-label="Data table: {label}">
 			<table>
 				<caption>{label}</caption>
 				<thead>
