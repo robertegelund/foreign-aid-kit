@@ -23,8 +23,8 @@
 	const SOURCE = 'countries';
 	const FILL_LAYER = 'countries-fill';
 	const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
-	/** Countries outside the active continent are darkened by this much. */
-	const DIMMED = 'rgba(0, 0, 0, 0.6)';
+	/** Countries outside the active continent are painted almost black, so they fade into the dark sea. */
+	const DIMMED = 'rgba(0, 0, 0, 0.9)';
 
 	/** @type {HTMLDivElement} */
 	let container;
