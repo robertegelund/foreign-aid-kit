@@ -2,7 +2,7 @@
   "name": "foreign-aid-kit",
   "version": "2.0.0",
   "private": true,
-  "description": "Foreign Aid Kit makes Norwegian foreign aid to Africa more transparent: explore OECD aid data per country on a Mapbox map.",
+  "description": "Foreign Aid Kit makes Norwegian foreign aid to Africa, Europe and Asia more transparent: explore OECD aid data per country on a Mapbox map.",
   "type": "module",
   "imports": {
     "#lib": "./src/lib/index.js",
