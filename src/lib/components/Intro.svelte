@@ -3,20 +3,15 @@
 	import { page } from '$app/state';
 	import ContinentLinks from './ContinentLinks.svelte';
 	import NorwayTotal from './NorwayTotal.svelte';
+	import { scrollHint } from '#lib/scroll-hint.js';
 </script>
 
-<section class="intro" id="intro" aria-labelledby="intro-title">
+<section class="intro scroll-hint" {@attach scrollHint} id="intro" aria-labelledby="intro-title">
 	<h2 class="intro-title" id="intro-title">Foreign/Aid/Kit<span aria-hidden="true">&reg;</span></h2>
 	<p class="paragraph-welcome">
 		Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and
 		foreign aid spending more transparent.
 	</p>
-
-	{#if page.data.total}
-		<div class="intro-total">
-			<NorwayTotal total={page.data.total} />
-		</div>
-	{/if}
 
 	<div class="intro-grid">
 		<div class="img-text-container">
@@ -44,27 +39,38 @@
 		</div>
 	</div>
 
-	<div class="choose-continent">
-		<h3 class="choose-continent-headline" id="choose-continent">Choose continent</h3>
-		<ContinentLinks labelledby="choose-continent" />
+	<!-- Norway's total stands to the right of the continent choice. -->
+	<div class="intro-bottom">
+		<div class="choose-continent">
+			<h3 class="choose-continent-headline" id="choose-continent">Choose continent</h3>
+			<ContinentLinks labelledby="choose-continent" />
+		</div>
+
+		{#if page.data.total}
+			<div class="intro-total">
+				<NorwayTotal total={page.data.total} />
+			</div>
+		{/if}
 	</div>
 </section>
 
 <style>
+	/* Sized to fit on the screen without scrolling: about 46rem wide, and the
+	   example pictures shrink on low screens. */
 	.intro {
 		position: absolute;
-		top: 120px;
+		top: 45px;
 		left: 50%;
 		transform: translateX(-50%);
-		width: 55%;
-		max-height: calc(100dvh - 160px);
+		width: min(46rem, calc(100% - 280px));
+		max-height: calc(100dvh - 90px);
 		overflow-y: auto;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
 		background: rgba(0, 0, 0, 0.8);
 		border-radius: 5px;
 		box-sizing: border-box;
+		padding: 1.5rem 2.5rem 1.25rem;
 		z-index: 2;
 	}
 
@@ -74,9 +80,7 @@
 
 	.intro-title {
 		color: rgb(180, 178, 178);
-		padding: 1em 0 0 2.3em;
-		margin: 0.67em 0;
-		align-self: flex-start;
+		margin: 0 0 0.75rem;
 		letter-spacing: 0.2rem;
 		font-size: 2.3rem;
 	}
@@ -90,40 +94,41 @@
 	}
 
 	.paragraph-welcome {
-		padding: 1em 6.5em;
 		letter-spacing: 0.05rem;
 	}
 
 	.intro-grid {
 		display: grid;
-		justify-content: center;
-		width: 80%;
 		grid-template-columns: repeat(2, 1fr);
-		gap: 5em;
-		padding: 3em;
-		box-sizing: border-box;
+		gap: 2.5rem;
+		padding: 1.25rem 0;
+	}
+
+	.img-text-container {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
 	}
 
 	img {
-		width: 100%;
+		display: block;
+		width: auto;
+		max-width: 100%;
 		height: auto;
+		max-height: min(182px, 20dvh);
 	}
 
 	.intro-explanation {
 		font-size: 0.9rem;
-		margin-top: 1em;
+		margin-top: 0.75em;
 	}
 
-	/* Starts at the left, lined up with the welcome text. */
-	.choose-continent {
-		align-self: stretch;
-		padding: 0 6.5em 2em;
-	}
-
-	/* Norway's total, right under the welcome text so it is seen at once. */
-	.intro-total {
-		align-self: stretch;
-		padding: 0.5em 6.5em 0;
+	.intro-bottom {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem 2rem;
 	}
 
 	.choose-continent-headline {
@@ -135,57 +140,74 @@
 		letter-spacing: 0.05rem;
 	}
 
+	.intro-total {
+		padding-top: 0.3em;
+	}
+
+	/* Between the toolbar on the left and the zoom buttons on the right. */
 	@media (max-width: 900px) {
 		.intro {
-			width: calc(100% - 2rem);
+			left: 135px;
+			transform: none;
+			width: calc(100% - 191px);
+			padding: 1.25rem 1.5rem 1rem;
 		}
+	}
 
-		.paragraph-welcome {
-			padding: 1em 2em;
-		}
-
+	/* Low and narrow screens: smaller pictures beside their text. */
+	@media (max-width: 760px), (max-height: 640px) {
 		.intro-grid {
-			width: 100%;
-			gap: 2em;
-			padding: 1.5em 2em;
+			grid-template-columns: 1fr;
+			gap: 0.75rem;
+			padding: 1rem 0;
 		}
 
-		.choose-continent {
-			padding: 0 2em 2em;
+		.img-text-container {
+			flex-direction: row;
+			align-items: center;
+			gap: 0.75rem;
 		}
 
-		.intro-total {
-			padding: 0.5em 2em 0;
+		img {
+			width: 7.5rem;
+			max-height: none;
+			flex-shrink: 0;
+		}
+
+		.intro-explanation {
+			margin-top: 0;
+			line-height: 1.25rem !important;
 		}
 	}
 
 	@media (max-width: 760px) {
+		/* Below the toolbar and the zoom buttons. */
 		.intro {
-			top: 80px;
-			max-height: calc(100dvh - 96px);
+			top: 116px;
+			left: 1rem;
+			width: calc(100% - 2rem);
+			max-height: calc(100dvh - 128px);
+			padding: 1rem;
 		}
 
 		.intro-title {
-			padding: 0.5em 0 0 1rem;
 			font-size: 1.7rem;
 			letter-spacing: 0.1rem;
+			margin-bottom: 0.5rem;
 		}
 
-		.paragraph-welcome {
-			padding: 0.5em 1rem;
+		.intro p.paragraph-welcome {
+			line-height: 1.4rem;
 		}
 
-		.intro-grid {
-			grid-template-columns: 1fr;
-			padding: 1em 1rem;
+		/* The links stack, so the total still fits to their right. */
+		.intro-bottom {
+			flex-wrap: nowrap;
+			gap: 1.5rem;
 		}
 
-		.choose-continent {
-			padding: 0 1rem 1.5em;
-		}
-
-		.intro-total {
-			padding: 0.25em 1rem 0;
+		.choose-continent :global(ul) {
+			flex-direction: column;
 		}
 	}
 </style>

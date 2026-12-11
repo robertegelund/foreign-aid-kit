@@ -9,6 +9,7 @@
 	import 'mapbox-gl/dist/mapbox-gl.css';
 	import { CONTINENTS } from '#lib/continents.js';
 	import { COUNTRY_ZOOM, HOME_VIEW, MAPBOX_STYLE, NARROW_QUERY } from '#lib/constants.js';
+	import { fitPoints, outline } from '#lib/fit.js';
 
 	/**
 	 * `view` follows the route: the world on the front page, a continent, or a country.
@@ -42,8 +43,12 @@
 	let shownOnce = false;
 	/** The view the camera was last moved to, so a route change after a map click does not move it twice. */
 	let shownKey = '';
-	/** Where the user clicked, so the map centres there like before. @type {{ slug: string, lngLat: [number, number] } | null} */
-	let pendingClick = null;
+
+	/** Border points per continent slug and per country name, filled when the borders load. */
+	/** @type {Map<string, number[]>} */
+	const continentOutlines = new Map();
+	/** @type {Map<string, number[]>} */
+	const countryOutlines = new Map();
 
 	const bySlug = $derived(new Map(countries.map((c) => [c.slug, c])));
 	const byName = $derived(new Map(countries.map((c) => [c.name, c])));
@@ -51,44 +56,59 @@
 
 	const isNarrow = () => window.matchMedia(NARROW_QUERY).matches;
 
-	// The info panel covers part of the map (the lower half on narrow screens,
-	// the right-hand side on wide ones), so centre in the part that is still visible.
+	/** @param {string} selector */
+	const box = (selector) => {
+		const rect = document.querySelector(selector)?.getBoundingClientRect();
+		return rect && rect.width > 0 && rect.height > 0 ? rect : undefined;
+	};
+
+	/**
+	 * What covers the map: the toolbar and the zoom buttons along the top, the
+	 * info panel (to the right on wide screens, a bottom sheet on narrow ones)
+	 * and the Mapbox logo and attribution along the bottom.
+	 * With `centred`, the shape must stay clear of the panel's whole height
+	 * and is centred in the area left of it (above it on narrow screens).
+	 * @param {{ margin: number, maxZoom?: number, centred?: boolean }} options
+	 * @returns {import('#lib/fit.js').Screen}
+	 */
+	const screenFor = ({ margin, maxZoom, centred = false }) => {
+		const width = container.clientWidth;
+		const height = container.clientHeight;
+		const panel = box('#info');
+		/** @type {import('#lib/fit.js').Box[]} */
+		const top = [box('.home-info-icons'), box('.mapboxgl-ctrl-top-right')].filter((b) => b !== undefined);
+		/** @type {import('#lib/fit.js').Box[]} */
+		const bottom = [box('.mapboxgl-ctrl-bottom-left'), box('.mapboxgl-ctrl-bottom-right')].filter((b) => b !== undefined);
+		const narrow = isNarrow();
+		if (panel) {
+			// The panel reaches to the right edge and down to the bottom, whatever its own size.
+			const panelTop = centred && !narrow ? 0 : panel.top;
+			bottom.push({ left: narrow ? 0 : panel.left, right: width, top: panelTop, bottom: height });
+		}
+		const freeRight = panel && !narrow ? panel.left : width;
+		const freeBottom = panel && narrow ? panel.top : height;
+		return {
+			width,
+			height,
+			margin,
+			top,
+			bottom,
+			// On wide screens the shape is kept to the left of the panel, not above it.
+			leftOf: panel && !narrow ? panel.left - margin : undefined,
+			maxZoom,
+			target: centred ? { x: freeRight / 2, y: freeBottom / 2 } : undefined
+		};
+	};
+
+	/**
+	 * Fallback before the borders have loaded: the info panel covers part of
+	 * the map (the lower half on narrow screens, the right-hand side on wide
+	 * ones), so centre in the part that is still visible.
+	 */
 	const panelPadding = () => {
 		const panel = document.getElementById('info')?.getBoundingClientRect();
 		if (isNarrow()) return { ...NO_PADDING, bottom: Math.round(window.innerHeight * 0.5) };
 		return { ...NO_PADDING, right: panel ? Math.round(window.innerWidth - panel.left) : Math.min(650, window.innerWidth - 50) + 25 };
-	};
-
-	/**
-	 * The parts of the screen not covered by the toolbar or the info panel, as
-	 * padding from each edge: the strip to the left of the panel and the space
-	 * above it. On narrow screens the panel is a bottom sheet, so only the
-	 * space above it is used.
-	 * @returns {import('mapbox-gl').PaddingOptions[]}
-	 */
-	const freeAreas = () => {
-		const margin = 16;
-		const width = window.innerWidth;
-		const height = window.innerHeight;
-		const panel = document.getElementById('info')?.getBoundingClientRect();
-		const toolbar = document.querySelector('.home-info-icons')?.getBoundingClientRect();
-		// Leave room for the Mapbox logo and attribution along the bottom edge.
-		const base = { top: margin, left: margin, right: margin, bottom: margin + 24 };
-		if (isNarrow()) {
-			return [
-				{
-					...base,
-					top: (toolbar?.bottom ?? 0) + margin,
-					bottom: panel ? Math.min(height - panel.top + margin, height * 0.7) : base.bottom
-				}
-			];
-		}
-		const left = (toolbar?.right ?? 0) + margin;
-		if (!panel) return [{ ...base, left }];
-		return [
-			{ ...base, left, right: Math.min(width - panel.left + margin, width * 0.75) },
-			{ ...base, left, bottom: Math.min(height - panel.top + margin, height * 0.7) }
-		];
 	};
 
 	/**
@@ -97,23 +117,21 @@
 	 */
 	const cameraFor = (target) => {
 		if (target.kind === 'continent') {
-			// Fit the continent into whichever free area shows it largest: normally
-			// the strip left of the panel, the space above it when that strip is narrow.
+			// The whole continent, as large as it fits next to the panel.
+			const fit = fitPoints(continentOutlines.get(target.slug) ?? [], screenFor({ margin: 16 }));
+			if (fit) return { ...fit, pitch: 0, bearing: 0, padding: NO_PADDING };
 			const continent = continentBySlug.get(target.slug);
-			if (!continent || !map) return {};
-			/** @type {import('mapbox-gl').CameraOptions} */
-			let best = {};
-			for (const padding of freeAreas()) {
-				const camera = map.cameraForBounds(continent.bounds, { padding, pitch: 0, bearing: 0 });
-				if (camera && (best.zoom === undefined || (camera.zoom ?? 0) > best.zoom)) {
-					best = { ...camera, pitch: 0, bearing: 0, padding };
-				}
-			}
-			return best;
+			return continent && map ? (map.cameraForBounds(continent.bounds, { padding: panelPadding(), pitch: 0 }) ?? {}) : {};
 		}
 		if (target.kind === 'country') {
-			const center = pendingClick?.slug === target.slug ? pendingClick.lngLat : bySlug.get(target.slug)?.center;
-			return { center, zoom: COUNTRY_ZOOM, padding: panelPadding() };
+			// The whole country with some land and sea around it, so its outline
+			// and the map's own label for it are always in view. Small countries
+			// stop at zoom 6, so the neighbours still show where it is.
+			const country = bySlug.get(target.slug);
+			const margin = isNarrow() ? 32 : 64;
+			const fit = country && fitPoints(countryOutlines.get(country.name) ?? [], screenFor({ margin, maxZoom: 6, centred: true }));
+			if (fit) return { ...fit, pitch: 0, bearing: 0, padding: NO_PADDING };
+			return { center: country?.center, zoom: COUNTRY_ZOOM, padding: panelPadding() };
 		}
 		return { ...HOME_VIEW, padding: NO_PADDING };
 	};
@@ -186,7 +204,6 @@
 		// made the first country choice feel slow. Continents and home still fly.
 		const kind = initial ? 'jump' : target.kind === 'country' ? 'ease' : 'fly';
 		move(cameraFor(target), kind);
-		pendingClick = null;
 	};
 
 	$effect(() => {
@@ -221,9 +238,10 @@
 				instance = new mapboxgl.Map({
 					container,
 					style: MAPBOX_STYLE,
-					// A continent page starts fitted next to the info panel.
+					// A continent page starts roughly fitted next to the info panel; it is
+					// fitted to the borders as soon as they have loaded.
 					...(continent
-						? { bounds: continent.bounds, fitBoundsOptions: { padding: freeAreas()[0], pitch: 0 } }
+						? { bounds: continent.bounds, fitBoundsOptions: { padding: panelPadding(), pitch: 0 } }
 						: { center: start.center, zoom: start.zoom }),
 					pitch: continent ? 0 : (start.pitch ?? 40),
 					locale: {
@@ -256,6 +274,23 @@
 					return;
 				}
 				if (cancelled) return;
+
+				for (const c of CONTINENTS) {
+					const features = geojson.features.filter((/** @type {any} */ f) => f.properties.continent === c.slug);
+					continentOutlines.set(c.slug, outline(features, { bounds: c.bounds }));
+				}
+				for (const feature of geojson.features) {
+					const country = byName.get(feature.properties.name);
+					const bounds = country && continentBySlug.get(country.continent)?.bounds;
+					if (!country || !bounds) continue;
+					// The parts of the country on or near its continent, 5° around it.
+					/** @type {[[number, number], [number, number]]} */
+					const near = [
+						[bounds[0][0] - 5, bounds[0][1] - 5],
+						[bounds[1][0] + 5, bounds[1][1] + 5]
+					];
+					countryOutlines.set(country.name, outline([feature], { near, cell: 0.05 }));
+				}
 
 				m.addSource(SOURCE, { type: 'geojson', data: geojson, promoteId: 'name' });
 				m.addLayer({
@@ -298,9 +333,7 @@
 					const name = featureName(event);
 					const country = name ? byName.get(name) : undefined;
 					if (!country) return;
-					pendingClick = { slug: country.slug, lngLat: [event.lngLat.lng, event.lngLat.lat] };
 					// Highlight and move at once, without waiting for the page to load.
-					// Clicking the selected country again re-centres on the click, as before.
 					show({ kind: 'country', slug: country.slug }, { force: true });
 					if (!(view.kind === 'country' && view.slug === country.slug)) onCountryClick(country.slug);
 				});

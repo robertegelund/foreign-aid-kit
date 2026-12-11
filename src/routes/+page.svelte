@@ -1,4 +1,5 @@
 <script>
+	import { scrollHint } from '#lib/scroll-hint.js';
 	import ContinentLinks from '#lib/components/ContinentLinks.svelte';
 	import DataSource from '#lib/components/DataSource.svelte';
 	import NorwayTotal from '#lib/components/NorwayTotal.svelte';
@@ -10,7 +11,7 @@
 	<title>Foreign Aid Kit</title>
 </svelte:head>
 
-<section class="panel" aria-labelledby="info-title">
+<section class="panel scroll-hint" {@attach scrollHint} aria-labelledby="info-title">
 	<div class="columns">
 		<div class="choose">
 			<h1 class="panel-title" id="info-title" tabindex="-1">Choose continent</h1>

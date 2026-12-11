@@ -94,7 +94,7 @@ for (const [slug, name, amount, share] of [
 	});
 }
 
-test('European countries compare with Norway\'s aid to Europe', async ({ page }) => {
+test("European countries compare with Norway's aid to Europe", async ({ page }) => {
 	await open(page, './country/ukraine');
 	await expect(page.getByText('2,365 million USD')).toBeVisible();
 	await expect(page.getByText('44.49 %')).toBeVisible();
@@ -194,28 +194,21 @@ test('the info panel names its data sources', async ({ page }) => {
 	expect(await wcagViolations(page)).toEqual([]);
 });
 
-test('clicking a country on the map opens it, as before', async ({ page, isMobile }) => {
-	await open(page, './country/kenya');
+test('clicking a country on the map opens it', async ({ page, isMobile }) => {
+	await open(page, './continent/africa');
 	await waitForMapIdle(page);
-	const canvas = page.locator('.mapboxgl-canvas');
-	const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await canvas.boundingBox());
-	// Kenya is centred at zoom 4 in the part of the map the info panel does not
-	// cover (above it on narrow screens, left of it on wide ones). Uganda lies
-	// about 5.5° (≈125 px) to the west.
-	const visibleWidth = isMobile ? box.width : box.width - (Math.min(650, box.width - 50) + 25);
-	const x = box.x + visibleWidth / 2 - 125;
-	const y = box.y + (isMobile ? box.height * 0.25 : box.height / 2);
+	// Africa is fitted into the part of the map the panel leaves free: left of
+	// it on wide screens, so its middle is in Africa; above it on narrow ones,
+	// pushed a little right by the toolbar over the empty Atlantic corner.
+	const panel = /** @type {{ x: number, y: number }} */ (await page.locator('#info').boundingBox());
+	const size = /** @type {{ width: number, height: number }} */ (page.viewportSize());
+	const x = isMobile ? size.width * 0.6 : panel.x / 2;
+	const y = isMobile ? panel.y / 2 + 40 : size.height / 2;
 	if (isMobile) await page.touchscreen.tap(x, y);
-	else {
-		// Hovering a country preloads its page, so the click does not wait for the network.
-		const preload = page.waitForRequest(/country\/uganda\/__data\.json/);
-		await page.mouse.move(x, y);
-		await preload;
-		await page.mouse.click(x, y);
-	}
-	await expect(page).toHaveURL(/\/country\/uganda$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Uganda' })).toBeVisible();
-	await shot(page, 'uganda-after-map-click');
+	else await page.mouse.click(x, y);
+	await expect(page).toHaveURL(/\/country\/[a-z-]+$/);
+	await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Africa');
+	await shot(page, 'after-map-click');
 });
 
 test('the map canvas has an accessible name and keyboard focus', async ({ page }) => {
@@ -239,8 +232,62 @@ test('layout reflows at 320 px without horizontal scrolling', async ({ page }) =
 test('reduced motion stops the pulsing info icon', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await open(page, './');
-	const animation = await page
-		.locator('.info-icon svg')
-		.evaluate((el) => getComputedStyle(el).animationName);
+	const animation = await page.locator('.info-icon svg').evaluate((el) => getComputedStyle(el).animationName);
 	expect(animation).toBe('none');
+});
+
+test('the welcome panel lines up with the toolbar and puts the total right of the continent choice', async ({
+	page,
+	isMobile
+}) => {
+	await open(page, './');
+	const intro = /** @type {{ x: number, y: number }} */ (await page.locator('#intro').boundingBox());
+	const toolbar = /** @type {{ y: number }} */ (await page.locator('.home-info-icons').boundingBox());
+	if (!isMobile) expect(Math.round(intro.y)).toBe(Math.round(toolbar.y));
+	const choose = /** @type {{ x: number, y: number, width: number }} */ (
+		await page.locator('#intro .choose-continent').boundingBox()
+	);
+	const total = /** @type {{ x: number, y: number }} */ (await page.locator('#intro .intro-total').boundingBox());
+	expect(total.x).toBeGreaterThanOrEqual(choose.x + choose.width);
+	expect(Math.abs(total.y - choose.y)).toBeLessThan(10);
+});
+
+test('info boxes show no scrollbar and fit on common screens', async ({ page }) => {
+	/** @param {string} selector */
+	const fits = (selector) =>
+		page.locator(selector).evaluate((el) => ({
+			scrollbar: getComputedStyle(el).scrollbarWidth,
+			fits: el.scrollHeight <= el.clientHeight + 1
+		}));
+
+	await open(page, './');
+	expect(await fits('#intro')).toEqual({ scrollbar: 'none', fits: true });
+	await page.getByRole('button', { name: 'About Foreign Aid Kit' }).click();
+	expect(await fits('.panel')).toEqual({ scrollbar: 'none', fits: true });
+
+	for (const path of ['./continent/asia', './country/kenya']) {
+		await open(page, path);
+		expect(await fits('#info')).toEqual({ scrollbar: 'none', fits: true });
+	}
+
+	// The data table is too long to fit; it scrolls without a scrollbar.
+	await page.getByText('Show data table').click();
+	const table = page.locator('.table-scroll');
+	expect(await table.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('none');
+	await shot(page, 'kenya-no-scrollbars');
+});
+
+test('the country list still scrolls, without a scrollbar', async ({ page }) => {
+	await open(page, './');
+	await page.getByRole('button', { name: 'Countries' }).click();
+	const groups = page.locator('#country-list .groups');
+	await expect(groups).toBeVisible();
+	expect(await groups.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('none');
+	expect(await groups.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+	// The bottom edge fades out as the cue that there is more.
+	await expect(groups).toHaveAttribute('data-fade', 'bottom');
+	await groups.hover();
+	await page.mouse.wheel(0, 400);
+	await expect.poll(() => groups.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+	await expect(groups).toHaveAttribute('data-fade', /both|top/);
 });

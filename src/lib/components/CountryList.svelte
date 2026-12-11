@@ -1,4 +1,5 @@
 <script>
+	import { scrollHint } from '#lib/scroll-hint.js';
 	import { resolve } from '$app/paths';
 	import { CONTINENTS } from '#lib/continents.js';
 	import Icon from './Icon.svelte';
@@ -28,7 +29,7 @@
 			<Icon name="close" />
 		</button>
 	</div>
-	<div class="groups">
+	<div class="groups scroll-hint" {@attach scrollHint}>
 		{#each groups as group (group.slug)}
 			<h3 id="countries-{group.slug}">{group.name}</h3>
 			<ul aria-labelledby="countries-{group.slug}">
