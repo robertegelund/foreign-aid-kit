@@ -23,8 +23,6 @@
 	const SOURCE = 'countries';
 	const FILL_LAYER = 'countries-fill';
 	const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
-	/** Narrowest strip beside the info panel that a continent is fitted into. */
-	const MIN_FREE_WIDTH = 320;
 
 	/** @type {HTMLDivElement} */
 	let container;
@@ -53,39 +51,42 @@
 
 	// The info panel covers part of the map (the lower half on narrow screens,
 	// the right-hand side on wide ones), so centre in the part that is still visible.
-	const panelPadding = () =>
-		isNarrow()
-			? { ...NO_PADDING, bottom: Math.round(window.innerHeight * 0.5) }
-			: { ...NO_PADDING, right: Math.min(650, window.innerWidth - 50) + 25 };
+	const panelPadding = () => {
+		const panel = document.getElementById('info')?.getBoundingClientRect();
+		if (isNarrow()) return { ...NO_PADDING, bottom: Math.round(window.innerHeight * 0.5) };
+		return { ...NO_PADDING, right: panel ? Math.round(window.innerWidth - panel.left) : Math.min(650, window.innerWidth - 50) + 25 };
+	};
 
 	/**
-	 * The part of the screen not covered by the toolbar or the info panel, as
-	 * padding from each edge. A continent is fitted into this area: to the left
-	 * of the panel on wide screens, above it on narrow ones.
+	 * The parts of the screen not covered by the toolbar or the info panel, as
+	 * padding from each edge: the strip to the left of the panel and the space
+	 * above it. On narrow screens the panel is a bottom sheet, so only the
+	 * space above it is used.
+	 * @returns {import('mapbox-gl').PaddingOptions[]}
 	 */
-	const freeArea = () => {
+	const freeAreas = () => {
 		const margin = 16;
 		const width = window.innerWidth;
 		const height = window.innerHeight;
 		const panel = document.getElementById('info')?.getBoundingClientRect();
 		const toolbar = document.querySelector('.home-info-icons')?.getBoundingClientRect();
 		// Leave room for the Mapbox logo and attribution along the bottom edge.
-		const padding = { top: margin, left: margin, right: margin, bottom: margin + 24 };
+		const base = { top: margin, left: margin, right: margin, bottom: margin + 24 };
 		if (isNarrow()) {
-			if (toolbar) padding.top = toolbar.bottom + margin;
-			if (panel) padding.bottom = height - panel.top + margin;
-		} else {
-			if (toolbar) padding.left = toolbar.right + margin;
-			// Left of the panel, unless that strip is too narrow to be useful
-			// (around 1024 px wide screens); then use the space above the panel.
-			if (panel && panel.left - padding.left - margin >= MIN_FREE_WIDTH) padding.right = width - panel.left + margin;
-			else if (panel) padding.bottom = height - panel.top + margin;
+			return [
+				{
+					...base,
+					top: (toolbar?.bottom ?? 0) + margin,
+					bottom: panel ? Math.min(height - panel.top + margin, height * 0.7) : base.bottom
+				}
+			];
 		}
-		// Never let the padding swallow the whole map.
-		padding.top = Math.min(padding.top, height * 0.4);
-		padding.bottom = Math.min(padding.bottom, height * 0.7);
-		padding.right = Math.min(padding.right, width * 0.75);
-		return padding;
+		const left = (toolbar?.right ?? 0) + margin;
+		if (!panel) return [{ ...base, left }];
+		return [
+			{ ...base, left, right: Math.min(width - panel.left + margin, width * 0.75) },
+			{ ...base, left, bottom: Math.min(height - panel.top + margin, height * 0.7) }
+		];
 	};
 
 	/**
@@ -94,10 +95,19 @@
 	 */
 	const cameraFor = (target) => {
 		if (target.kind === 'continent') {
+			// Fit the continent into whichever free area shows it largest: normally
+			// the strip left of the panel, the space above it when that strip is narrow.
 			const continent = continentBySlug.get(target.slug);
-			const padding = freeArea();
-			const camera = continent && map?.cameraForBounds(continent.bounds, { padding, pitch: 0, bearing: 0 });
-			return camera ? { ...camera, pitch: 0, bearing: 0, padding } : {};
+			if (!continent || !map) return {};
+			/** @type {import('mapbox-gl').CameraOptions} */
+			let best = {};
+			for (const padding of freeAreas()) {
+				const camera = map.cameraForBounds(continent.bounds, { padding, pitch: 0, bearing: 0 });
+				if (camera && (best.zoom === undefined || (camera.zoom ?? 0) > best.zoom)) {
+					best = { ...camera, pitch: 0, bearing: 0, padding };
+				}
+			}
+			return best;
 		}
 		if (target.kind === 'country') {
 			const center = pendingClick?.slug === target.slug ? pendingClick.lngLat : bySlug.get(target.slug)?.center;
@@ -184,7 +194,7 @@
 					style: MAPBOX_STYLE,
 					// A continent page starts fitted next to the info panel.
 					...(continent
-						? { bounds: continent.bounds, fitBoundsOptions: { padding: freeArea(), pitch: 0 } }
+						? { bounds: continent.bounds, fitBoundsOptions: { padding: freeAreas()[0], pitch: 0 } }
 						: { center: start.center, zoom: start.zoom }),
 					pitch: continent ? 0 : (start.pitch ?? 40),
 					locale: {

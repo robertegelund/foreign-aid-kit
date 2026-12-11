@@ -118,6 +118,19 @@
 		font-size: 0.9rem;
 	}
 
+	/* The narrower panel on medium screens stacks the total and the share. */
+	@media (min-width: 761px) and (max-width: 1280px) {
+		.info-section {
+			flex-direction: column;
+			gap: 0.75em;
+			padding: 0.5em 2.1rem;
+		}
+
+		.info-section-aid {
+			margin-bottom: 0;
+		}
+	}
+
 	@media (max-width: 760px) {
 		.source {
 			padding: 0.75em 1rem 1em;
