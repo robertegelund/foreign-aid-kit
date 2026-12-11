@@ -118,10 +118,6 @@
 	onCountryClick={(slug) => goto(resolve('/country/[slug]', { slug }))}
 />
 
-<footer class="visually-hidden">
-	Data: OECD DAC2A, official development assistance (ODA) disbursements in current USD, retrieved
-	{data.fetchedAt}.
-</footer>
 
 <style>
 	.skip-link {
