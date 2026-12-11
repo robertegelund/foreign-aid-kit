@@ -1,12 +1,12 @@
 # Foreign Aid Kit
 
-Foreign Aid Kit viser hvor mye offisiell utviklingshjelp (ODA) Norge har gitt til hvert land i Afrika, Europa og Asia, basert på tall fra OECD. Målet er å gjøre bistand mer gjennomsiktig. Appen er på engelsk.
+Foreign Aid Kit viser hvor mye offisiell utviklingshjelp (ODA) Norge har gitt til hvert land i Afrika, Asia, Amerika (Latin-Amerika og Karibia) og Europa, basert på tall fra OECD. Målet er å gjøre bistand mer gjennomsiktig. Appen er på engelsk.
 
 Live: <https://robertegelund.github.io/foreign-aid-kit/>
 
 ## Funksjoner
 
-- **Kontinenter:** Afrika, Europa og Asia har hver sin side (`/continent/europe` osv.) med Norges totale bistand og andel av all bistand fra DAC-landene.
+- **Kontinenter:** Afrika, Asia, Amerika og Europa har hver sin side (`/continent/america` osv.) med Norges totale bistand og andel av all bistand fra DAC-landene. Europa står sist i alle lister, siden Norge gir minst dit.
 - **Kart (Mapbox):** naviger fritt, hold musepekeren over et land for å markere det, og klikk for å se tallene. Kartet kan også styres med tastatur (piltaster og pluss/minus) og har zoomknapper.
 - **Tilpasset zoom:** et valgt kontinent vises så stort som mulig til venstre for statistikkboksen (over den på mobil), og et valgt land vises i sin helhet, sentrert i den ledige delen av kartet. Tilpasningen bruker landenes faktiske grenser, ikke en firkant rundt dem (`src/lib/fit.js`), så kontinentet kan gli forbi verktøylinjen og boksen uten at noen grense skjæres av.
 - **Ingen synlige rullefelt:** bokser som er for høye for skjermen ruller fortsatt med mus, berøring og tastatur, men viser en uttoning i kanten der det er mer innhold i stedet for et rullefelt.
@@ -68,6 +68,7 @@ Se [Mapbox: How to use Mapbox securely](https://docs.mapbox.com/help/dive-deeper
 - Kilde: OECD, DAC2A «Aid (ODA) disbursements to countries and regions», målt som utbetalinger i løpende USD.
 - «Norges andel av verdens bistand til et kontinent» er Norges sum delt på summen fra alle DAC-giverland samlet, over Norges egne år. For et land er andelen målt mot Norges sum til hele kontinentet.
 - Landgrenser: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain, `ne_50m_admin_0_countries`), koordinater avrundet til tre desimaler, samlet i `static/data/countries.geojson` med OECD-kode og kontinent per land. Landutvalget er det samme som før, så små stater som Singapore, Malta og Maldivene er ikke med (de mangler i OECD-uttrekket som er lagret i repoet).
-- Resten av verden (Amerika, Oseania, Antarktis og småstater som ikke er med i appen) ligger også i filen, merket `other: true`, slik at kartet kan dempe alt utenfor det aktive kontinentet. Disse landene er ikke klikkbare og vises ikke i landlisten. Store land utenfor Afrika, Europa og Asia bruker 1:110m for å holde filen liten.
+- Resten av verden (USA, Canada, Grønland, Oseania, Antarktis og småstater som ikke er med i appen) ligger også i filen, merket `other: true`, slik at kartet kan dempe alt utenfor det aktive kontinentet. Disse landene er ikke klikkbare og vises ikke i landlisten. Store land utenfor de fire kontinentene bruker 1:110m for å holde filen liten.
+- Amerika er OECD-regionen «America» (kode `A`): de 34 mottakerlandene i Latin-Amerika og Karibia. Bahamas og Montserrat har ingen bistand fra Norge i OECD-tallene. USA, Canada og Grønland er ikke mottakerland og dempes sammen med resten av verden.
 - Kontinent følger Natural Earth, bortsett fra Türkiye og Kypros, som OECD regner til Europa.
 - Land uten OECD-kode (Vest-Sahara, Somaliland) og land som ikke er bistandsmottakere (f.eks. Tyskland) viser «ingen data».

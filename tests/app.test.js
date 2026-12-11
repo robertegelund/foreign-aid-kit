@@ -55,9 +55,10 @@ test('a country can be chosen from the country list with the keyboard only', asy
 	await page.keyboard.press('Enter');
 	await expect(countriesButton).toHaveAttribute('aria-expanded', 'true');
 	const list = page.getByRole('navigation', { name: 'Countries' });
-	await expect(list.getByRole('heading', { level: 3 })).toHaveText(['Africa', 'Europe', 'Asia']);
+	await expect(list.getByRole('heading', { level: 3 })).toHaveText(['Africa', 'Asia', 'America', 'Europe']);
 	await expect(list.getByRole('list', { name: 'Africa' }).getByRole('link')).toHaveCount(51);
-	await expect(list.getByRole('link')).toHaveCount(136);
+	await expect(list.getByRole('list', { name: 'America' }).getByRole('link')).toHaveCount(34);
+	await expect(list.getByRole('link')).toHaveCount(170);
 	await waitForMap(page);
 	expect(await wcagViolations(page)).toEqual([]);
 	await shot(page, 'country-list');
@@ -77,7 +78,8 @@ test('a country can be chosen from the country list with the keyboard only', asy
 
 for (const [slug, name, amount, share] of [
 	['europe', 'Europe', '5,316 million USD', '3.62 %'],
-	['asia', 'Asia', '17,809 million USD', '2.07 %']
+	['asia', 'Asia', '17,809 million USD', '2.07 %'],
+	['america', 'America', '5,776 million USD', '2.40 %']
 ]) {
 	test(`${name} has its own page with totals`, async ({ page }) => {
 		await open(page, './');
@@ -119,7 +121,7 @@ test('closing the welcome panel on the front page shows the continent choice', a
 		if (!rect) throw new Error('Element is not visible');
 		return rect;
 	};
-	const boxes = await Promise.all(['Africa', 'Europe', 'Asia'].map((name) => box(page.getByRole('link', { name }))));
+	const boxes = await Promise.all(['Africa', 'Asia', 'America', 'Europe'].map((name) => box(page.getByRole('link', { name }))));
 	const titleTextX = await page.locator('#info-title').evaluate((heading) => {
 		const range = document.createRange();
 		range.selectNodeContents(heading);
@@ -188,7 +190,7 @@ test('small amounts are not rounded down to zero', async ({ page }) => {
 test('the info panel names its data sources', async ({ page }) => {
 	await open(page, './continent/asia');
 	const source = page.locator('#info .source');
-	await expect(source).toContainText('retrieved 2026-12-10');
+	await expect(source).toContainText('retrieved 2026-12-11');
 	await expect(source.getByRole('link', { name: /OECD, DAC2A/ })).toHaveAttribute('href', /data-explorer\.oecd\.org/);
 	await expect(source.getByRole('link', { name: 'Natural Earth' })).toBeVisible();
 	expect(await wcagViolations(page)).toEqual([]);
@@ -290,4 +292,16 @@ test('the country list still scrolls, without a scrollbar', async ({ page }) => 
 	await page.mouse.wheel(0, 400);
 	await expect.poll(() => groups.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 	await expect(groups).toHaveAttribute('data-fade', /both|top/);
+});
+
+test('America has its countries, with Europe last in the lists', async ({ page }) => {
+	await open(page, './country/colombia');
+	await expect(page.getByRole('heading', { level: 1, name: 'Colombia' })).toBeVisible();
+	await expect(page.getByText("of Norway's total aid to America went to Colombia")).toBeVisible();
+	await expect(page.locator('#intro')).toHaveCount(0);
+	await open(page, './');
+	await expect(page.locator('#intro .choose-continent li')).toHaveText(['Africa', 'Asia', 'America', 'Europe']);
+	// No OECD figures for Norway's aid to the Bahamas.
+	await open(page, './country/bahamas');
+	await expect(page.getByText('No OECD-reported aid data is available for Bahamas.')).toBeVisible();
 });

@@ -130,8 +130,10 @@ export const fitPoints = (points, screen) => {
 		if (target) candidates.push(Math.min(Math.max(target.x - (scale * (minX + maxX)) / 2, txMin), txMax));
 		for (const tx of candidates) {
 			if (leftOf !== undefined && tx + (scale * (minX + maxX)) / 2 > leftOf) continue;
-			let lo = margin - scale * minY;
-			let hi = height - margin - scale * maxY;
+			// Mapbox never shows past the top or bottom of the world, so the
+			// world (ty to ty + scale) must cover the whole screen height.
+			let lo = Math.max(margin - scale * minY, height - scale);
+			let hi = Math.min(height - margin - scale * maxY, 0);
 			for (let i = 0; i < points.length && lo <= hi; i += 2) {
 				const x = scale * points[i] + tx;
 				const y = scale * points[i + 1];
@@ -143,18 +145,20 @@ export const fitPoints = (points, screen) => {
 		return found;
 	};
 
-	// Binary search on the zoom level for the largest one that fits.
-	let low = 0;
-	let high = maxZoom;
-	if (placements(512 * 2 ** low).length === 0) return null;
-	if (placements(512 * 2 ** high).length === 0) {
-		for (let i = 0; i < 24; i++) {
-			const mid = (low + high) / 2;
-			if (placements(512 * 2 ** mid).length > 0) low = mid;
-			else high = mid;
-		}
-	} else {
-		low = high;
+	// The fit is not monotonic at low zoom (there the world may be too small
+	// to cover the screen), so step up in quarter levels to the last zoom that
+	// fits, then refine it by halving.
+	/** @param {number} zoom */
+	const fits = (zoom) => placements(512 * 2 ** zoom).length > 0;
+	const ceiling = Math.min(maxZoom, 12);
+	let low = -1;
+	for (let zoom = 0; zoom <= ceiling; zoom += 0.25) if (fits(zoom)) low = zoom;
+	if (low < 0) return null;
+	let high = Math.min(low + 0.25, ceiling);
+	for (let i = 0; i < 12 && high - low > 1e-4; i++) {
+		const mid = (low + high) / 2;
+		if (fits(mid)) low = mid;
+		else high = mid;
 	}
 
 	const scale = 512 * 2 ** low;

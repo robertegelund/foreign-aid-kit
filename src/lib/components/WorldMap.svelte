@@ -68,13 +68,14 @@
 	 * and the Mapbox logo and attribution along the bottom.
 	 * With `centred`, the shape must stay clear of the panel's whole height
 	 * and is centred in the area left of it (above it on narrow screens).
-	 * @param {{ margin: number, maxZoom?: number, centred?: boolean }} options
+	 * With `underPanel`, the shape may go under the panel (see cameraFor).
+	 * @param {{ margin: number, maxZoom?: number, centred?: boolean, underPanel?: boolean }} options
 	 * @returns {import('#lib/fit.js').Screen}
 	 */
-	const screenFor = ({ margin, maxZoom, centred = false }) => {
+	const screenFor = ({ margin, maxZoom, centred = false, underPanel = false }) => {
 		const width = container.clientWidth;
 		const height = container.clientHeight;
-		const panel = box('#info');
+		const panel = underPanel ? undefined : box('#info');
 		/** @type {import('#lib/fit.js').Box[]} */
 		const top = [box('.home-info-icons'), box('.mapboxgl-ctrl-top-right')].filter((b) => b !== undefined);
 		/** @type {import('#lib/fit.js').Box[]} */
@@ -118,7 +119,12 @@
 	const cameraFor = (target) => {
 		if (target.kind === 'continent') {
 			// The whole continent, as large as it fits next to the panel.
-			const fit = fitPoints(continentOutlines.get(target.slug) ?? [], screenFor({ margin: 16 }));
+			// On phones America cannot fit above the info sheet: Mapbox does not
+			// pan past the South Pole, so Cape Horn would have to sit lower than the
+			// sheet's top edge. Then the continent may reach under the sheet.
+			const points = continentOutlines.get(target.slug) ?? [];
+			const fit =
+				fitPoints(points, screenFor({ margin: 16 })) ?? fitPoints(points, screenFor({ margin: 16, underPanel: true }));
 			if (fit) return { ...fit, pitch: 0, bearing: 0, padding: NO_PADDING };
 			const continent = continentBySlug.get(target.slug);
 			return continent && map ? (map.cameraForBounds(continent.bounds, { padding: panelPadding(), pitch: 0 }) ?? {}) : {};
@@ -129,7 +135,13 @@
 			// stop at zoom 6, so the neighbours still show where it is.
 			const country = bySlug.get(target.slug);
 			const margin = isNarrow() ? 32 : 64;
-			const fit = country && fitPoints(countryOutlines.get(country.name) ?? [], screenFor({ margin, maxZoom: 6, centred: true }));
+			const points = country ? (countryOutlines.get(country.name) ?? []) : [];
+			// Very large countries (Russia) may not fit with that margin, or at all
+			// next to the panel; then try a smaller margin, then under the panel.
+			const fit =
+				fitPoints(points, screenFor({ margin, maxZoom: 6, centred: true })) ??
+				fitPoints(points, screenFor({ margin: 16, maxZoom: 6 })) ??
+				fitPoints(points, screenFor({ margin: 16, maxZoom: 6, underPanel: true }));
 			if (fit) return { ...fit, pitch: 0, bearing: 0, padding: NO_PADDING };
 			return { center: country?.center, zoom: COUNTRY_ZOOM, padding: panelPadding() };
 		}
