@@ -66,5 +66,6 @@ Se [Mapbox: How to use Mapbox securely](https://docs.mapbox.com/help/dive-deeper
 - Kilde: OECD, DAC2A «Aid (ODA) disbursements to countries and regions», målt som utbetalinger i løpende USD.
 - «Norges andel av verdens bistand til et kontinent» er Norges sum delt på summen fra alle DAC-giverland samlet, over Norges egne år. For et land er andelen målt mot Norges sum til hele kontinentet.
 - Landgrenser: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain, `ne_50m_admin_0_countries`), koordinater avrundet til tre desimaler, samlet i `static/data/countries.geojson` med OECD-kode og kontinent per land. Landutvalget er det samme som før, så små stater som Singapore, Malta og Maldivene er ikke med (de mangler i OECD-uttrekket som er lagret i repoet).
+- Resten av verden (Amerika, Oseania, Antarktis og småstater som ikke er med i appen) ligger også i filen, merket `other: true`, slik at kartet kan dempe alt utenfor det aktive kontinentet. Disse landene er ikke klikkbare og vises ikke i landlisten. Store land utenfor Afrika, Europa og Asia bruker 1:110m for å holde filen liten.
 - Kontinent følger Natural Earth, bortsett fra Türkiye og Kypros, som OECD regner til Europa.
 - Land uten OECD-kode (Vest-Sahara, Somaliland) og land som ikke er bistandsmottakere (f.eks. Tyskland) viser «ingen data».

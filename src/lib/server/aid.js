@@ -47,11 +47,15 @@ const centerOf = (geometry) => {
 	return [round((minX + maxX) / 2), round((minY + maxY) / 2)];
 };
 
-/** @type {{ features: { properties: { name: string, code: string | null, continent: string }, geometry: { type: string, coordinates: any } }[] }} */
+/** @type {{ features: { properties: { name: string, code: string | null, continent: string, other?: boolean }, geometry: { type: string, coordinates: any } }[] }} */
 const geojson = JSON.parse(geojsonText);
 
-/** Every country on the map, sorted by name. */
+/**
+ * Every country in the app, sorted by name. Features marked `other` (the rest
+ * of the world, only drawn so the map can dim it) are left out.
+ */
 export const countries = geojson.features
+	.filter(({ properties }) => !properties.other)
 	.map(({ properties, geometry }) => ({
 		name: properties.name,
 		slug: slugify(properties.name),
