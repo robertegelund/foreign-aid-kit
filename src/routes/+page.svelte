@@ -16,4 +16,15 @@
 		width: min(24rem, calc(100vw - 50px));
 		padding-bottom: 1rem;
 	}
+
+	/* Line the links up with the heading text (.panel-title has 1em padding). */
+	section :global(ul) {
+		padding: 0 2.1rem;
+	}
+
+	@media (max-width: 760px) {
+		section :global(ul) {
+			padding: 0 1rem;
+		}
+	}
 </style>

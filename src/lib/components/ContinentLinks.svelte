@@ -17,20 +17,27 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+		column-gap: 2em;
 	}
 
 	a {
 		display: inline-block;
 		color: greenyellow;
 		text-decoration: none;
-		padding: 0.3em 2em;
+		padding: 0.3em 0;
 		min-height: 44px;
 		box-sizing: border-box;
 		line-height: calc(44px - 0.6em);
 		letter-spacing: 0.05rem;
 	}
 
+	/* Underline instead of uppercase on hover: uppercase widens the word and
+	   would push the neighbouring links sideways in a horizontal row. */
 	a:hover {
-		text-transform: uppercase;
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
 	}
 </style>

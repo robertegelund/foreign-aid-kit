@@ -4,7 +4,6 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { NARROW_QUERY } from '#lib/constants.js';
 	import CountryList from '#lib/components/CountryList.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Intro from '#lib/components/Intro.svelte';
@@ -32,13 +31,14 @@
 		document.getElementById(id)?.focus();
 	};
 
-	// Opening a continent or country closes the welcome panel and moves focus to
-	// the new heading, so keyboard and screen reader users land on the data.
+	// Opening a continent or country closes the welcome panel and the country
+	// list, and moves focus to the new heading, so keyboard and screen reader
+	// users land on the data.
 	afterNavigate(({ to, type }) => {
 		if (type === 'enter' || !to) return;
 		const home = to.route.id === '/';
 		introOpen = home;
-		if (window.matchMedia(NARROW_QUERY).matches) listOpen = false;
+		listOpen = false;
 		if (!home) focusById('info-title');
 	});
 
