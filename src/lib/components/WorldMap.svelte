@@ -13,7 +13,7 @@
 	/**
 	 * `view` follows the route: the world on the front page, a continent, or a country.
 	 * @type {{
-	 *   countries: { name: string, slug: string, center: [number, number] }[],
+	 *   countries: { name: string, slug: string, continent: string, center: [number, number] }[],
 	 *   view: View,
 	 *   onCountryClick: (slug: string) => void
 	 * }}
@@ -23,6 +23,8 @@
 	const SOURCE = 'countries';
 	const FILL_LAYER = 'countries-fill';
 	const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+	/** Countries outside the active continent are darkened by this much. */
+	const DIMMED = 'rgba(0, 0, 0, 0.6)';
 
 	/** @type {HTMLDivElement} */
 	let container;
@@ -133,6 +135,31 @@
 		if (map && name) map.setFeatureState({ source: SOURCE, id: name }, state);
 	};
 
+	/**
+	 * The continent to keep in full colour: the chosen continent, or the
+	 * continent of the chosen country. None on the front page.
+	 * @param {View} target
+	 */
+	const activeContinent = (target) =>
+		target.kind === 'continent' ? target.slug : target.kind === 'country' ? (bySlug.get(target.slug)?.continent ?? null) : null;
+
+	/**
+	 * Selected country red, hovered country darker, and every country outside
+	 * the active continent dimmed so the active one stands out.
+	 * @param {string | null} active
+	 * @returns {import('mapbox-gl').ExpressionSpecification}
+	 */
+	const fillColor = (active) => [
+		'case',
+		['boolean', ['feature-state', 'selected'], false],
+		'rgba(230, 0, 0, 0.3)',
+		['boolean', ['feature-state', 'hover'], false],
+		'rgba(0, 0, 0, 0.3)',
+		active ? ['!=', ['get', 'continent'], active] : false,
+		DIMMED,
+		'rgba(0, 0, 0, 0)'
+	];
+
 	/** @param {View} target */
 	const keyOf = (target) => (target.kind === 'home' ? 'home' : `${target.kind}:${target.slug}`);
 
@@ -144,6 +171,8 @@
 			selectedName = name;
 			setState(selectedName, { selected: true });
 		}
+
+		map?.setPaintProperty(FILL_LAYER, 'fill-color', fillColor(activeContinent(target)));
 
 		const key = keyOf(target);
 		if (key === shownKey && !force) return;
@@ -234,14 +263,7 @@
 					type: 'fill',
 					source: SOURCE,
 					paint: {
-						'fill-color': [
-							'case',
-							['boolean', ['feature-state', 'selected'], false],
-							'rgba(230, 0, 0, 0.3)',
-							['boolean', ['feature-state', 'hover'], false],
-							'rgba(0, 0, 0, 0.3)',
-							'rgba(0, 0, 0, 0)'
-						]
+						'fill-color': fillColor(activeContinent(view))
 					}
 				});
 
@@ -249,9 +271,17 @@
 				const featureName = (event) =>
 					/** @type {string | undefined} */ (/** @type {any} */ (event.features?.[0])?.properties?.name);
 
+				const clearHover = () => {
+					setState(hoveredName, { hover: false });
+					hoveredName = null;
+					m.getCanvas().style.cursor = '';
+				};
+
 				m.on('mousemove', FILL_LAYER, (event) => {
 					const name = featureName(event);
-					if (!name || name === hoveredName) return;
+					// The rest of the world is drawn only to be dimmed; it cannot be chosen.
+					if (!name || !byName.has(name)) return clearHover();
+					if (name === hoveredName) return;
 					setState(hoveredName, { hover: false });
 					hoveredName = name;
 					setState(hoveredName, { hover: true });
@@ -262,11 +292,7 @@
 					if (country) preloadData(resolve('/country/[slug]', { slug: country.slug })).catch(() => {});
 				});
 
-				m.on('mouseleave', FILL_LAYER, () => {
-					setState(hoveredName, { hover: false });
-					hoveredName = null;
-					m.getCanvas().style.cursor = '';
-				});
+				m.on('mouseleave', FILL_LAYER, clearHover);
 
 				m.on('click', FILL_LAYER, (event) => {
 					const name = featureName(event);
