@@ -39,3 +39,14 @@ export const waitForMapIdle = async (page) => {
 /** @param {import('@playwright/test').Page} page */
 export const hasHorizontalScroll = (page) =>
 	page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+
+/**
+ * Go to a page and wait until the app has hydrated and the map is ready, so
+ * that early key presses and clicks are not lost before the handlers exist.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} path
+ */
+export const open = async (page, path) => {
+	await page.goto(path);
+	await waitForMap(page);
+};

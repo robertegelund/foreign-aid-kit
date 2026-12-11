@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hasHorizontalScroll, stubMapbox, waitForMap, waitForMapIdle, wcagViolations } from './helpers.js';
+import { hasHorizontalScroll, open, stubMapbox, waitForMap, waitForMapIdle, wcagViolations } from './helpers.js';
 
 const SHOTS = process.env.SCREENSHOT_DIR;
 
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('front page shows the welcome panel and passes axe', async ({ page }) => {
-	await page.goto('./');
+	await open(page, './');
 	await expect(page).toHaveTitle('Foreign Aid Kit');
 	await expect(page.getByRole('heading', { name: /Foreign\/Aid\/Kit/ })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'About Foreign Aid Kit' })).toHaveAttribute('aria-expanded', 'true');
@@ -24,7 +24,7 @@ test('front page shows the welcome panel and passes axe', async ({ page }) => {
 });
 
 test('choosing Africa with the keyboard shows the Africa totals', async ({ page }) => {
-	await page.goto('./');
+	await open(page, './');
 	await page.getByRole('link', { name: 'Africa' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/continent\/africa$/);
@@ -40,7 +40,7 @@ test('choosing Africa with the keyboard shows the Africa totals', async ({ page 
 });
 
 test('a country can be chosen from the country list with the keyboard only', async ({ page }) => {
-	await page.goto('./');
+	await open(page, './');
 	await page.keyboard.press('Tab');
 	await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
 	// Skip link, Home, About, Countries.
@@ -77,7 +77,7 @@ for (const [slug, name, amount, share] of [
 	['asia', 'Asia', '17,809 million USD', '2.07 %']
 ]) {
 	test(`${name} has its own page with totals`, async ({ page }) => {
-		await page.goto('./');
+		await open(page, './');
 		await page.getByRole('link', { name }).click();
 		await expect(page).toHaveURL(new RegExp(`/continent/${slug}$`));
 		await expect(page).toHaveTitle(`${name} – Foreign Aid Kit`);
@@ -92,17 +92,17 @@ for (const [slug, name, amount, share] of [
 }
 
 test('European countries compare with Norway\'s aid to Europe', async ({ page }) => {
-	await page.goto('./country/ukraine');
+	await open(page, './country/ukraine');
 	await expect(page.getByText('2,365 million USD')).toBeVisible();
 	await expect(page.getByText('44.49 %')).toBeVisible();
 	await expect(page.getByText("of Norway's total aid to Europe went to Ukraine")).toBeVisible();
-	await page.goto('./country/turkiye');
+	await open(page, './country/turkiye');
 	await expect(page.getByRole('heading', { level: 1, name: 'Türkiye' })).toBeVisible();
 	expect(await wcagViolations(page)).toEqual([]);
 });
 
 test('closing the welcome panel on the front page shows the continent choice', async ({ page }) => {
-	await page.goto('./');
+	await open(page, './');
 	await page.getByRole('button', { name: 'About Foreign Aid Kit' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Choose continent' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Asia' })).toBeVisible();
@@ -129,7 +129,7 @@ test('closing the welcome panel on the front page shows the continent choice', a
 });
 
 test('Escape closes the country list and returns focus to its button', async ({ page }) => {
-	await page.goto('./');
+	await open(page, './');
 	const countriesButton = page.getByRole('button', { name: 'Countries' });
 	await countriesButton.click();
 	await expect(page.getByRole('heading', { name: 'Countries' })).toBeFocused();
@@ -139,7 +139,7 @@ test('Escape closes the country list and returns focus to its button', async ({ 
 });
 
 test('country page works on direct load and passes axe', async ({ page }) => {
-	await page.goto('./country/kenya');
+	await open(page, './country/kenya');
 	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeVisible();
 	await waitForMap(page);
 	expect(await wcagViolations(page)).toEqual([]);
@@ -153,13 +153,13 @@ test('country page works on direct load and passes axe', async ({ page }) => {
 });
 
 test('countries without OECD data say so', async ({ page }) => {
-	await page.goto('./country/western-sahara');
+	await open(page, './country/western-sahara');
 	await expect(page.getByText('No OECD-reported aid data is available for Western Sahara.')).toBeVisible();
 	expect(await wcagViolations(page)).toEqual([]);
 });
 
 test('clicking a country on the map opens it, as before', async ({ page, isMobile }) => {
-	await page.goto('./country/kenya');
+	await open(page, './country/kenya');
 	await waitForMapIdle(page);
 	const canvas = page.locator('.mapboxgl-canvas');
 	const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await canvas.boundingBox());
@@ -183,7 +183,7 @@ test('clicking a country on the map opens it, as before', async ({ page, isMobil
 });
 
 test('the map canvas has an accessible name and keyboard focus', async ({ page }) => {
-	await page.goto('./');
+	await open(page, './');
 	await waitForMap(page);
 	const canvas = page.locator('.mapboxgl-canvas');
 	await expect(canvas).toHaveAttribute('aria-label', /^Interactive map\./);
@@ -193,7 +193,7 @@ test('the map canvas has an accessible name and keyboard focus', async ({ page }
 test('layout reflows at 320 px without horizontal scrolling', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
 	for (const path of ['./', './country/kenya']) {
-		await page.goto(path);
+		await open(page, path);
 		expect(await hasHorizontalScroll(page)).toBe(false);
 		expect(await wcagViolations(page)).toEqual([]);
 	}
@@ -202,7 +202,7 @@ test('layout reflows at 320 px without horizontal scrolling', async ({ page }) =
 
 test('reduced motion stops the pulsing info icon', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('./');
+	await open(page, './');
 	const animation = await page
 		.locator('.info-icon svg')
 		.evaluate((el) => getComputedStyle(el).animationName);
