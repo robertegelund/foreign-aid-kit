@@ -84,6 +84,9 @@ export const countryIndex = countries.map(({ name, slug, continent, center }) =>
 
 export const fetchedAt = aid.fetchedAt;
 
+/** Norway's aid to all developing countries (OECD recipient DPGC), for the front page. */
+export const norwayTotal = summarize(norway.DPGC, () => 0);
+
 /** @param {string} slug */
 export const getContinent = (slug) => continentBySlug.get(slug) ?? null;
 

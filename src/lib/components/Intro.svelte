@@ -6,7 +6,7 @@
 <section class="intro" id="intro" aria-labelledby="intro-title">
 	<h2 class="intro-title" id="intro-title">Foreign/Aid/Kit<span aria-hidden="true">&reg;</span></h2>
 	<p class="paragraph-welcome">
-		Welcome to Foreign Aid Kit. This kit is made with the purpose of making foreign aid transactions and
+		Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and
 		foreign aid spending more transparent.
 	</p>
 

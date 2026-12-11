@@ -67,6 +67,14 @@ a {
 	padding: 0 1em;
 }
 
+/* Medium screens: a narrower panel, so the map keeps the left half for the
+   chosen continent or country. */
+@media (min-width: 761px) and (max-width: 1280px) {
+	.panel {
+		width: max(340px, 45vw);
+	}
+}
+
 @media (max-width: 760px) {
 	.panel {
 		right: 0;
