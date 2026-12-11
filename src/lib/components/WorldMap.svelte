@@ -167,7 +167,16 @@
 			m.on('error', (event) => console.error('Mapbox error:', event.error));
 
 			m.on('load', async () => {
-				const geojson = await (await fetch(asset('data/countries.geojson'))).json();
+				let geojson;
+				try {
+					const response = await fetch(asset('data/countries.geojson'));
+					if (!response.ok) throw new Error(`status ${response.status}`);
+					geojson = await response.json();
+				} catch (error) {
+					console.error('Could not load the countries:', error);
+					if (!cancelled) unavailable = true;
+					return;
+				}
 				if (cancelled) return;
 
 				m.addSource(SOURCE, { type: 'geojson', data: geojson, promoteId: 'name' });
