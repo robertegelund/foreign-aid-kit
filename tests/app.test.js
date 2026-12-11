@@ -68,6 +68,8 @@ test('a country can be chosen from the country list with the keyboard only', asy
 	await expect(page.getByText('2.66 %')).toBeVisible();
 	await expect(page.locator('.total-aid-received')).toHaveText('Aid Received from 1964 to 2024:');
 	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeFocused();
+	await expect(list).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Countries' })).toHaveAttribute('aria-expanded', 'false');
 });
 
 for (const [slug, name, amount, share] of [
@@ -105,6 +107,25 @@ test('closing the welcome panel on the front page shows the continent choice', a
 	await expect(page.getByRole('heading', { level: 1, name: 'Choose continent' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Asia' })).toBeVisible();
 	expect(await wcagViolations(page)).toEqual([]);
+	await shot(page, 'choose-continent');
+
+	// The continent links sit side by side, starting at the left edge of the panel text.
+	/** @param {import('@playwright/test').Locator} locator */
+	const box = async (locator) => {
+		const rect = await locator.boundingBox();
+		if (!rect) throw new Error('Element is not visible');
+		return rect;
+	};
+	const boxes = await Promise.all(['Africa', 'Europe', 'Asia'].map((name) => box(page.getByRole('link', { name }))));
+	const titleTextX = await page.locator('#info-title').evaluate((heading) => {
+		const range = document.createRange();
+		range.selectNodeContents(heading);
+		return range.getBoundingClientRect().x;
+	});
+	expect(Math.abs(boxes[0].x - titleTextX)).toBeLessThan(2);
+	expect(boxes[1].y).toBeCloseTo(boxes[0].y, 0);
+	expect(boxes[2].y).toBeCloseTo(boxes[0].y, 0);
+	expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width);
 });
 
 test('Escape closes the country list and returns focus to its button', async ({ page }) => {

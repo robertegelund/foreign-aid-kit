@@ -106,9 +106,10 @@
 		margin-top: 1em;
 	}
 
+	/* Starts at the left, lined up with the welcome text. */
 	.choose-continent {
-		align-self: flex-end;
-		padding: 0 2em 2em 2em;
+		align-self: stretch;
+		padding: 0 6.5em 2em;
 	}
 
 	.choose-continent-headline {
@@ -116,7 +117,7 @@
 		font-size: 1rem;
 		font-weight: 300;
 		margin: 0;
-		padding: 0.3em 2em;
+		padding: 0.3em 0;
 		letter-spacing: 0.05rem;
 	}
 
@@ -133,6 +134,10 @@
 			width: 100%;
 			gap: 2em;
 			padding: 1.5em 2em;
+		}
+
+		.choose-continent {
+			padding: 0 2em 2em;
 		}
 	}
 
@@ -158,13 +163,7 @@
 		}
 
 		.choose-continent {
-			align-self: stretch;
 			padding: 0 1rem 1.5em;
-		}
-
-		.choose-continent-headline,
-		.choose-continent :global(a) {
-			padding-left: 0;
 		}
 	}
 </style>
