@@ -60,6 +60,11 @@ const parseCsv = (csv) => {
 	const byRecipient = {};
 	for (const line of lines.slice(1)) {
 		const columns = line.split(',');
+		// An empty value means no data, not 0 (Number('') would be 0), so skip it.
+		if (columns[value] === '') {
+			console.warn(`No value for ${columns[recipient]} in ${columns[year]}; skipped.`);
+			continue;
+		}
 		(byRecipient[columns[recipient]] ??= []).push([Number(columns[year]), Number(columns[value])]);
 	}
 	for (const series of Object.values(byRecipient)) series.sort((a, b) => a[0] - b[0]);
