@@ -73,8 +73,10 @@ const geojson = JSON.parse(await readFile(new URL('../static/data/countries.geoj
 const regions = CONTINENTS.map((c) => c.code);
 const existing = JSON.parse(await readFile(OUTPUT, 'utf8'));
 // Countries Norway has never given to (e.g. Germany) are not OECD recipients and
-// would make the whole request fail, so ask only for codes already known to
-// have data, plus any new ones listed in the geojson that the OECD accepts.
+// would make the whole request fail, so ask only for codes that already have a
+// series in the committed snapshot. A country that gets Norwegian aid for the
+// first time is therefore not picked up automatically: add its code to
+// aid.json by hand (an empty list is enough) to include it in later fetches.
 const countryCodes = [...new Set(geojson.features.map((f) => f.properties.code).filter((c) => c && c in existing.norway))];
 
 const norway = parseCsv(await fetchCsv(dacUrl('NOR', [...regions, ...countryCodes].join('+'))));
