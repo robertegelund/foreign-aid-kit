@@ -158,6 +158,21 @@ test('countries without OECD data say so', async ({ page }) => {
 	expect(await wcagViolations(page)).toEqual([]);
 });
 
+test('small amounts are not rounded down to zero', async ({ page }) => {
+	await open(page, './country/oman');
+	await expect(page.locator('.total-aid-amount')).toHaveText('0.02 million USD');
+	await expect(page.locator('.aid-percentages')).toHaveText('0.00011 %');
+});
+
+test('the info panel names its data sources', async ({ page }) => {
+	await open(page, './continent/asia');
+	const source = page.locator('#info .source');
+	await expect(source).toContainText('retrieved 2026-12-10');
+	await expect(source.getByRole('link', { name: /OECD, DAC2A/ })).toHaveAttribute('href', /data-explorer\.oecd\.org/);
+	await expect(source.getByRole('link', { name: 'Natural Earth' })).toBeVisible();
+	expect(await wcagViolations(page)).toEqual([]);
+});
+
 test('clicking a country on the map opens it, as before', async ({ page, isMobile }) => {
 	await open(page, './country/kenya');
 	await waitForMapIdle(page);

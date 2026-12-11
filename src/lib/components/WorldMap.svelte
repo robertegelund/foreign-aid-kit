@@ -23,6 +23,8 @@
 	const SOURCE = 'countries';
 	const FILL_LAYER = 'countries-fill';
 	const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+	/** Narrowest strip beside the info panel that a continent is fitted into. */
+	const MIN_FREE_WIDTH = 320;
 
 	/** @type {HTMLDivElement} */
 	let container;
@@ -57,15 +59,45 @@
 			: { ...NO_PADDING, right: Math.min(650, window.innerWidth - 50) + 25 };
 
 	/**
+	 * The part of the screen not covered by the toolbar or the info panel, as
+	 * padding from each edge. A continent is fitted into this area: to the left
+	 * of the panel on wide screens, above it on narrow ones.
+	 */
+	const freeArea = () => {
+		const margin = 16;
+		const width = window.innerWidth;
+		const height = window.innerHeight;
+		const panel = document.getElementById('info')?.getBoundingClientRect();
+		const toolbar = document.querySelector('.home-info-icons')?.getBoundingClientRect();
+		// Leave room for the Mapbox logo and attribution along the bottom edge.
+		const padding = { top: margin, left: margin, right: margin, bottom: margin + 24 };
+		if (isNarrow()) {
+			if (toolbar) padding.top = toolbar.bottom + margin;
+			if (panel) padding.bottom = height - panel.top + margin;
+		} else {
+			if (toolbar) padding.left = toolbar.right + margin;
+			// Left of the panel, unless that strip is too narrow to be useful
+			// (around 1024 px wide screens); then use the space above the panel.
+			if (panel && panel.left - padding.left - margin >= MIN_FREE_WIDTH) padding.right = width - panel.left + margin;
+			else if (panel) padding.bottom = height - panel.top + margin;
+		}
+		// Never let the padding swallow the whole map.
+		padding.top = Math.min(padding.top, height * 0.4);
+		padding.bottom = Math.min(padding.bottom, height * 0.7);
+		padding.right = Math.min(padding.right, width * 0.75);
+		return padding;
+	};
+
+	/**
 	 * @param {View} target
 	 * @returns {import('mapbox-gl').CameraOptions}
 	 */
 	const cameraFor = (target) => {
 		if (target.kind === 'continent') {
 			const continent = continentBySlug.get(target.slug);
-			if (!continent) return {};
-			const { center, zoom, pitch } = continent.view;
-			return { center, zoom: isNarrow() ? zoom - 1 : zoom, pitch, padding: NO_PADDING };
+			const padding = freeArea();
+			const camera = continent && map?.cameraForBounds(continent.bounds, { padding, pitch: 0, bearing: 0 });
+			return camera ? { ...camera, pitch: 0, bearing: 0, padding } : {};
 		}
 		if (target.kind === 'country') {
 			const center = pendingClick?.slug === target.slug ? pendingClick.lngLat : bySlug.get(target.slug)?.center;
@@ -107,9 +139,10 @@
 		if (key === shownKey && !force) return;
 		shownKey = key;
 
-		// On first render the map already starts in the right place; a country
-		// page only needs the padding for the info panel.
-		if (initial && target.kind !== 'country') return;
+		// On first render the front page already starts in the right place; a
+		// country page needs the padding for the info panel and a continent page
+		// is fitted next to it.
+		if (initial && target.kind === 'home') return;
 		// Countries ease (short and direct); a flyTo zooms out and back in, which
 		// made the first country choice feel slow. Continents and home still fly.
 		const kind = initial ? 'jump' : target.kind === 'country' ? 'ease' : 'fly';
@@ -143,14 +176,17 @@
 			mapboxgl.accessToken = __MAPBOX_TOKEN__;
 			// Start where the page is (HOME_VIEW on the front page, the same place
 			// the Home link flies to), not at the Mapbox style's own centre.
+			const continent = view.kind === 'continent' ? continentBySlug.get(view.slug) : undefined;
 			const start = cameraFor(view);
 			try {
 				instance = new mapboxgl.Map({
 					container,
 					style: MAPBOX_STYLE,
-					center: start.center,
-					zoom: start.zoom,
-					pitch: start.pitch ?? 40,
+					// A continent page starts fitted next to the info panel.
+					...(continent
+						? { bounds: continent.bounds, fitBoundsOptions: { padding: freeArea(), pitch: 0 } }
+						: { center: start.center, zoom: start.zoom }),
+					pitch: continent ? 0 : (start.pitch ?? 40),
 					locale: {
 						'Map.Title':
 							'Interactive map. Use the arrow keys to pan and plus or minus to zoom. To choose a country with the keyboard, use the country list.'
