@@ -141,13 +141,16 @@
 			if (cancelled) return;
 
 			mapboxgl.accessToken = __MAPBOX_TOKEN__;
-			// Start where the page is (the world view on the front page).
-			const start = view.kind === 'home' ? null : cameraFor(view);
+			// Start where the page is (HOME_VIEW on the front page, the same place
+			// the Home link flies to), not at the Mapbox style's own centre.
+			const start = cameraFor(view);
 			try {
 				instance = new mapboxgl.Map({
 					container,
 					style: MAPBOX_STYLE,
-					...(start && { center: start.center, zoom: start.zoom, pitch: start.pitch ?? 40 }),
+					center: start.center,
+					zoom: start.zoom,
+					pitch: start.pitch ?? 40,
 					locale: {
 						'Map.Title':
 							'Interactive map. Use the arrow keys to pan and plus or minus to zoom. To choose a country with the keyboard, use the country list.'
