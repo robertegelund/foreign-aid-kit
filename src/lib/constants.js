@@ -1,8 +1,12 @@
 // Not a secret: the Mapbox style (theme) to render. Change freely.
 export const MAPBOX_STYLE = 'mapbox://styles/robertegelund/ck66n56dx00r31in057j6r7qt';
 
-/** @type {{ center: [number, number], zoom: number }} */
-export const HOME_VIEW = { center: [17.525, 23.074], zoom: 2 };
+/**
+ * The world view on the front page, both at start and when going Home. The pitch
+ * is the same as on the continents, so Home looks the same however you got there.
+ * @type {{ center: [number, number], zoom: number, pitch: number }}
+ */
+export const HOME_VIEW = { center: [17.525, 23.074], zoom: 2, pitch: 40 };
 
 export const COUNTRY_ZOOM = 4;
 
