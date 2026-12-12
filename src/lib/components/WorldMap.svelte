@@ -23,6 +23,8 @@
 
 	const SOURCE = 'countries';
 	const FILL_LAYER = 'countries-fill';
+	// The country names, a layer of the Mapbox style (Mapbox Streets data).
+	const LABEL_LAYER = 'country-label';
 	const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 	/** Countries outside the active continent are painted almost black, so they fade into the dark sea. */
 	const DIMMED = 'rgba(0, 0, 0, 0.9)';
@@ -197,6 +199,45 @@
 		'rgba(0, 0, 0, 0)'
 	];
 
+	/**
+	 * ISO 3166-1 alpha-2 codes of the countries on each continent, from the
+	 * borders file; Mapbox Streets labels carry the same code (iso_3166_1).
+	 * @type {Map<string, string[]>}
+	 */
+	const labelCodes = new Map();
+	/** The style's own text size, before the active continent is made larger. @type {any} */
+	let labelSize;
+
+	/**
+	 * Country names: white with a dark outline, so they read over desert, forest
+	 * and sea alike, and only the names on the active continent stand out. The
+	 * rest are faint, like the dimmed countries under them.
+	 * @param {string | null} active
+	 */
+	const styleLabels = (active) => {
+		if (!map?.getLayer(LABEL_LAYER)) return;
+		/** @type {any} */
+		const on = active ? ['in', ['get', 'iso_3166_1'], ['literal', labelCodes.get(active) ?? []]] : true;
+		// Larger only on a chosen continent, not on the world view.
+		const big = active ? on : false;
+		map.setPaintProperty(LABEL_LAYER, 'text-color', ['case', on, '#ffffff', 'rgba(255, 255, 255, 0.4)']);
+		map.setPaintProperty(LABEL_LAYER, 'text-halo-color', ['case', on, 'rgba(0, 0, 0, 0.85)', 'rgba(0, 0, 0, 0)']);
+		map.setPaintProperty(LABEL_LAYER, 'text-halo-width', 1.5);
+		map.setPaintProperty(LABEL_LAYER, 'text-halo-blur', 0.5);
+		// 15 % larger on the active continent: scale every output of the style's
+		// zoom curve, which must stay the outermost expression.
+		if (Array.isArray(labelSize) && (labelSize[0] === 'interpolate' || labelSize[0] === 'step')) {
+			const first = labelSize[0] === 'interpolate' ? 3 : 2;
+			/** @type {any} */
+			const scaled = labelSize.map((/** @type {any} */ part, /** @type {number} */ i) =>
+				i >= first && (i - first) % 2 === (labelSize[0] === 'interpolate' ? 1 : 0)
+					? ['*', part, ['case', big, 1.15, 1]]
+					: part
+			);
+			map.setLayoutProperty(LABEL_LAYER, 'text-size', scaled);
+		}
+	};
+
 	/** @param {View} target */
 	const keyOf = (target) => (target.kind === 'home' ? 'home' : `${target.kind}:${target.slug}`);
 
@@ -210,6 +251,7 @@
 		}
 
 		map?.setPaintProperty(FILL_LAYER, 'fill-color', fillColor(activeContinent(target)));
+		styleLabels(activeContinent(target));
 
 		const key = keyOf(target);
 		if (key === shownKey && !force) return;
@@ -320,6 +362,17 @@
 						'fill-color': fillColor(activeContinent(view))
 					}
 				});
+
+				// The names go above the dimming, which would otherwise cover them.
+				for (const feature of geojson.features) {
+					const { continent, iso2 } = feature.properties;
+					if (iso2) labelCodes.set(continent, [...(labelCodes.get(continent) ?? []), iso2]);
+				}
+				if (m.getLayer(LABEL_LAYER)) {
+					m.moveLayer(LABEL_LAYER);
+					labelSize = m.getLayoutProperty(LABEL_LAYER, 'text-size');
+					styleLabels(activeContinent(view));
+				}
 
 				/** @param {{ features?: unknown[] }} event */
 				const featureName = (event) =>
