@@ -85,7 +85,7 @@ Andre arbeidsflyter:
 
 - **Dependency review** ([dependency-review.yml](.github/workflows/dependency-review.yml)) stopper pull requests som legger til avhengigheter med kjente sårbarheter.
 - **Lenkesjekk** ([links.yml](.github/workflows/links.yml)) sjekker eksterne lenker den 5. hver måned og lager et issue hvis noen er brutt.
-- **Update screenshots** ([update-screenshots.yml](.github/workflows/update-screenshots.yml)) lager nye skjermbilder for den visuelle testen. Kjør den på branchen (Actions → Update screenshots → Run workflow) når kartet skal se annerledes ut. Hvis den visuelle testen feiler, ligger forventet bilde, nytt bilde og forskjellen i artefaktet `playwright-traces`.
+- **Update screenshots** ([update-screenshots.yml](.github/workflows/update-screenshots.yml)) lager nye skjermbilder for den visuelle testen. Kjør den (Actions → Update screenshots → Run workflow), eller ta med `[update screenshots]` i commit-meldingen, når kartet skal se annerledes ut. Hvis den visuelle testen feiler, ligger forventet bilde, nytt bilde og forskjellen i artefaktet `playwright-traces`.
 
 Testene kjøres ikke i Docker. Det som ikke kan sjekkes automatisk, som en visuell vurdering med øyne av kartet med ekte Mapbox-token, gjøres lokalt med `web` eller i Claude Code.
 

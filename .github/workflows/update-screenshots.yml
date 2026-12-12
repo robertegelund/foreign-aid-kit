@@ -2,14 +2,18 @@ name: Update screenshots
 
 # Makes new baseline images for tests/visual.test.js on the same Linux runner
 # as the tests, and commits them to the branch the workflow is run on.
+# Run it from the Actions tab, or push a commit whose message contains
+# [update screenshots] (needed on a branch before the workflow is on master).
 on:
   workflow_dispatch:
+  push:
 
 permissions:
   contents: write
 
 jobs:
   update:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update screenshots]')
     runs-on: ubuntu-24.04 # samme som test.yml
     steps:
       - uses: actions/checkout@v7
