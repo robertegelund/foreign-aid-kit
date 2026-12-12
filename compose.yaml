@@ -11,6 +11,12 @@ services:
       VITE_USE_POLLING: "true"
     volumes:
       - .:/app
-      # Keep node_modules and .svelte-kit from the image, not the host.
-      - /app/node_modules
-      - /app/.svelte-kit
+      # Keep node_modules and .svelte-kit in named volumes, not from the host.
+      # A new volume is filled from the image; after a change to package.json,
+      # run `docker compose down -v` so the next build fills it again.
+      - node_modules:/app/node_modules
+      - svelte-kit:/app/.svelte-kit
+
+volumes:
+  node_modules:
+  svelte-kit:
