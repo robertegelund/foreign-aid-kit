@@ -6,7 +6,7 @@ services:
       context: .
       target: dev
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:${DEV_PORT:-5173}:5173"
     environment:
       # File events from a Windows or macOS host do not always reach the
       # container, so Vite polls instead (see vite.config.js).
@@ -24,7 +24,7 @@ services:
       secrets:
         - mapbox_api_key
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
 
 secrets:
   mapbox_api_key:
