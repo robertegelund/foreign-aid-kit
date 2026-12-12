@@ -1,10 +1,8 @@
-# See "Docker" in README.md. MAPBOX_API_KEY is read from .env (see .env.example).
+# See "Utviklingsmiljø" in README.md. Vite reads MAPBOX_API_KEY from the mounted .env (see .env.example).
 
 services:
   dev:
-    build:
-      context: .
-      target: dev
+    build: .
     ports:
       - "127.0.0.1:${DEV_PORT:-5173}:5173"
     environment:
@@ -16,16 +14,3 @@ services:
       # Keep node_modules and .svelte-kit from the image, not the host.
       - /app/node_modules
       - /app/.svelte-kit
-
-  web:
-    build:
-      context: .
-      target: web
-      secrets:
-        - mapbox_api_key
-    ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:8080"
-
-secrets:
-  mapbox_api_key:
-    environment: MAPBOX_API_KEY

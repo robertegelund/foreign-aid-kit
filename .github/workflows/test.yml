@@ -1,9 +1,9 @@
 name: Test
 
+# Runs on every push, so a branch is tested before anyone opens a pull request.
 on:
-  pull_request:
   push:
-    branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,5 +40,11 @@ jobs:
       # expects; does not fail the job, since the site builds from the snapshot.
       - name: Fetch OECD aid data
         run: npm run fetch-data || echo "::warning::Could not fetch OECD data."
-      # Checks that the Docker setup (compose.yaml) still builds.
-      - run: docker compose build
+      # Checks that the Docker dev environment builds and serves the site.
+      - name: Docker dev environment
+        run: |
+          docker compose up --build --detach --wait dev
+          for i in $(seq 30); do curl -fsS http://localhost:5173/ -o /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:5173/ | grep -q 'Foreign Aid Kit'
+      - if: always()
+        run: docker compose down
