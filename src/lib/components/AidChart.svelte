@@ -48,8 +48,7 @@
 		margin.left +
 		(lastYear === firstYear ? innerWidth / 2 : ((year - firstYear) / (lastYear - firstYear)) * innerWidth);
 	/** @param {number} value */
-	const y = (value) =>
-		margin.top + innerHeight - ((value - yScale.min) / (yScale.max - yScale.min)) * innerHeight;
+	const y = (value) => margin.top + innerHeight - ((value - yScale.min) / (yScale.max - yScale.min)) * innerHeight;
 
 	// Year labels at least ~44px apart.
 	const yearTicks = $derived.by(() => {
@@ -65,13 +64,10 @@
 	// the markers and the tooltip.
 	const points = $derived(series.map((p) => ({ ...p, px: x(p.year), py: y(p.value) })));
 
-	const path = $derived(
-		points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.px.toFixed(1)},${p.py.toFixed(1)}`).join('')
-	);
+	const path = $derived(points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(''));
 
 	/** @param {number} value */
-	const tickLabel = (value) =>
-		Math.abs(value) >= 1000 ? `${formatValue(value / 1000)}k` : formatValue(value);
+	const tickLabel = (value) => (Math.abs(value) >= 1000 ? `${formatValue(value / 1000)}k` : formatValue(value));
 
 	const peak = $derived(series.reduce((best, p) => (p.value > best.value ? p : best), series[0]));
 	const latest = $derived(series[series.length - 1]);
@@ -158,7 +154,13 @@
 	<details class="data-table">
 		<summary>Show data table</summary>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollable regions must be keyboard reachable) -->
-		<div class="table-scroll scroll-hint" {@attach scrollHint} tabindex="0" role="region" aria-label="Data table: {label}">
+		<div
+			class="table-scroll scroll-hint"
+			{@attach scrollHint}
+			tabindex="0"
+			role="region"
+			aria-label="Data table: {label}"
+		>
 			<table>
 				<caption>{label}</caption>
 				<thead>

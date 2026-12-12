@@ -121,7 +121,9 @@ test('closing the welcome panel on the front page shows the continent choice', a
 		if (!rect) throw new Error('Element is not visible');
 		return rect;
 	};
-	const boxes = await Promise.all(['Africa', 'Asia', 'America', 'Europe'].map((name) => box(page.getByRole('link', { name }))));
+	const boxes = await Promise.all(
+		['Africa', 'Asia', 'America', 'Europe'].map((name) => box(page.getByRole('link', { name })))
+	);
 	const titleTextX = await page.locator('#info-title').evaluate((heading) => {
 		const range = document.createRange();
 		range.selectNodeContents(heading);

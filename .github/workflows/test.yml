@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=low
       - run: npm run check
+      - run: npm run lint
       - run: npx playwright install --with-deps chromium
       - run: npm test
         env:
@@ -33,6 +34,7 @@ jobs:
         if: failure()
         with:
           name: playwright-traces
+          # Includes the expected, actual and diff images when a screenshot differs.
           path: test-results/
           retention-days: 7
       # Runs after the tests, which check figures from the committed snapshot.
@@ -43,7 +45,7 @@ jobs:
       # Checks that the Docker dev environment builds and serves the site.
       - name: Docker dev environment
         run: |
-          docker compose up --build --detach --wait dev
+          docker compose up --build --detach --wait web
           for i in $(seq 30); do curl -fsS http://localhost:5173/ -o /dev/null && break; sleep 2; done
           curl -fsS http://localhost:5173/ | grep -q 'Foreign Aid Kit'
       - if: always()

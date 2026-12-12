@@ -19,9 +19,7 @@ export const stubMapbox = async (page) => {
 
 /** WCAG 2.1 A and AA rules only (what Norwegian public sector regulations require). @param {import('@playwright/test').Page} page */
 export const wcagViolations = async (page) => {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
+	const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
 	return results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 };
 

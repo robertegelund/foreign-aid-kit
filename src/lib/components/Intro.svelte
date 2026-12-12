@@ -33,8 +33,8 @@
 				height="182"
 			/>
 			<p class="intro-explanation">
-				Click on a country, or choose it in the country list, and the aid amount transferred to it from
-				Norway will appear.
+				Click on a country, or choose it in the country list, and the aid amount transferred to it from Norway will
+				appear.
 			</p>
 		</div>
 	</div>

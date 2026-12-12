@@ -112,12 +112,7 @@
 	</div>
 </main>
 
-<WorldMap
-	countries={data.countries}
-	{view}
-	onCountryClick={(slug) => goto(resolve('/country/[slug]', { slug }))}
-/>
-
+<WorldMap countries={data.countries} {view} onCountryClick={(slug) => goto(resolve('/country/[slug]', { slug }))} />
 
 <style>
 	.skip-link {

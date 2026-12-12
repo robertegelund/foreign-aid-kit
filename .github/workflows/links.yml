@@ -1,0 +1,30 @@
+name: Link check
+
+# External links (OECD, Natural Earth, Mapbox) change without notice, so they
+# are checked once a month and not on every push.
+on:
+  schedule:
+    - cron: '0 6 5 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --exclude-path node_modules --exclude '^http://localhost' --exclude 'api\.mapbox\.com' README.md 'src/**/*.svelte' 'src/**/*.js' 'scripts/**/*.js'
+          fail: false
+      # A broken link opens an issue instead of failing silently in the Actions tab.
+      - if: steps.lychee.outputs.exit_code != 0
+        uses: peter-evans/create-issue-from-file@v6
+        with:
+          title: Brutte lenker funnet
+          content-filepath: ./lychee/out.md
+          labels: links

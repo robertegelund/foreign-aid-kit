@@ -17,14 +17,14 @@ Live: <https://robertegelund.github.io/foreign-aid-kit/>
 
 ## Teknologi
 
-| Del | Teknologi |
-|---|---|
+| Del       | Teknologi                                                                        |
+| --------- | -------------------------------------------------------------------------------- |
 | Rammeverk | SvelteKit 3 (Svelte 5) med `adapter-static`; alle sider forhåndsrendres ved bygg |
-| Kart | Mapbox GL JS 3 (npm), lastes først etter at siden er vist |
-| Graf | Egen SVG-komponent (`src/lib/components/AidChart.svelte`) |
-| Data | OECD DAC2A via SDMX-API, hentet ved bygg til `src/lib/data/aid.json` |
-| Hosting | GitHub Pages via GitHub Actions |
-| Test | Playwright og axe-core |
+| Kart      | Mapbox GL JS 3 (npm), lastes først etter at siden er vist                        |
+| Graf      | Egen SVG-komponent (`src/lib/components/AidChart.svelte`)                        |
+| Data      | OECD DAC2A via SDMX-API, hentet ved bygg til `src/lib/data/aid.json`             |
+| Hosting   | GitHub Pages via GitHub Actions                                                  |
+| Test      | Playwright og axe-core                                                           |
 
 Besøkende henter ingen data fra OECD. Tallene ligger i HTML-en, og siden fungerer selv om kartet ikke laster.
 
@@ -38,14 +38,14 @@ cp .env.example .env   # fyll inn MAPBOX_API_KEY
 npm run dev
 ```
 
-| Kommando | Hva den gjør |
-|---|---|
-| `npm run dev` | Utviklingsserver |
-| `npm run build` | Bygger statiske filer til `build/` |
-| `npm run preview` | Serverer bygget lokalt |
-| `npm run fetch-data` | Henter ferske tall fra OECD til `src/lib/data/aid.json` |
-| `npm run check` | Typesjekk med svelte-check |
-| `npm test` | Playwright-tester med axe (bygger med falsk Mapbox-token og stubbet kartstil) |
+| Kommando             | Hva den gjør                                                                  |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`        | Utviklingsserver                                                              |
+| `npm run build`      | Bygger statiske filer til `build/`                                            |
+| `npm run preview`    | Serverer bygget lokalt                                                        |
+| `npm run fetch-data` | Henter ferske tall fra OECD til `src/lib/data/aid.json`                       |
+| `npm run check`      | Typesjekk med svelte-check                                                    |
+| `npm test`           | Playwright-tester med axe (bygger med falsk Mapbox-token og stubbet kartstil) |
 
 Uten `MAPBOX_API_KEY` bygges siden likevel. Da vises en melding om at kartet ikke kunne lastes, og landlisten fungerer som før.
 
@@ -53,14 +53,14 @@ Uten `MAPBOX_API_KEY` bygges siden likevel. Da vises en melding om at kartet ikk
 
 Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.example` først hvis kartet skal vises. Docker brukes bare til lokal utvikling; produksjon bygges og publiseres av GitHub Actions (se [Deploy](#deploy)).
 
-| Kommando | Hva den gjør |
-|---|---|
-| `docker compose up --build dev` | Utviklingsserver med hot reload på <http://localhost:5173> |
-| `docker compose run --rm dev npm run fetch-data` | Henter ferske OECD-tall |
-| `docker compose down -v` og så `docker compose up --build dev` | Ny `node_modules` etter endringer i `package.json` |
+| Kommando                                                       | Hva den gjør                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| `docker compose up --build web`                                | Utviklingsserver med hot reload på <http://localhost:5173> |
+| `docker compose run --rm web npm run fetch-data`               | Henter ferske OECD-tall                                    |
+| `docker compose down -v` og så `docker compose up --build web` | Ny `node_modules` etter endringer i `package.json`         |
 
 - I VS Code kan du i stedet velge «Dev Containers: Reopen in Container». `.devcontainer/devcontainer.json` bruker samme container, og utviklingsserveren starter på <http://localhost:5173>.
-- `dev` monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` og `.svelte-kit` ligger i navngitte volumer (`foreign-aid-kit_node_modules` og `foreign-aid-kit_svelte-kit`), ikke på maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
+- `web` (containeren `foreign-aid-kit-web`, imaget `foreign-aid-kit-web:dev`) monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` og `.svelte-kit` ligger i navngitte volumer (`foreign-aid-kit_node-modules` og `foreign-aid-kit_svelte-kit-cache`), ikke på maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
 - Containeren kjører som vanlig bruker (ikke root), og porten er bare åpen på `localhost`. Er porten opptatt, sett `DEV_PORT` i `.env`, for eksempel `DEV_PORT=5174`.
 - Vil du se produksjonsbygget lokalt, kjør `npm run build && npm run preview` (med `BASE_PATH=/foreign-aid-kit` for å etterligne GitHub Pages).
 
@@ -68,17 +68,42 @@ Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.ex
 
 Alle tester kjøres i GitHub Actions ([test.yml](.github/workflows/test.yml)) ved hver push til alle brancher, så en branch er testet før en pull request lages.
 
-| Steg | Type | Hva det sjekker |
-|---|---|---|
-| `npm audit` | Standard | Kjente sårbarheter i avhengigheter |
-| `npm run check` | Standard | Typesjekk med svelte-check |
-| `npm test` (`tests/data.test.js`) | Prosjektspesifikk | At OECD-tallene og landgrensene som sidene bygges fra er gyldige |
-| `npm test` (`tests/fit.test.js`) | Prosjektspesifikk | Zoom-tilpasningen av kontinenter og land |
-| `npm test` (`tests/app.test.js`) | Prosjektspesifikk | Sider, kart, tastaturbruk, oppsett ned til 320 px og axe (WCAG 2.1 AA), på desktop og mobil |
-| `npm run fetch-data` | Prosjektspesifikk | At OECD-API-et fortsatt svarer i formatet siden forventer (gir bare advarsel) |
-| Docker | Standard | At utviklingscontaineren bygger og serverer siden |
+| Steg                                | Type              | Hva det sjekker                                                                             |
+| ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| `npm audit`                         | Standard          | Kjente sårbarheter i avhengigheter                                                          |
+| `npm run check`                     | Standard          | Typesjekk med svelte-check                                                                  |
+| `npm test` (`tests/data.test.js`)   | Prosjektspesifikk | At OECD-tallene og landgrensene som sidene bygges fra er gyldige                            |
+| `npm test` (`tests/fit.test.js`)    | Prosjektspesifikk | Zoom-tilpasningen av kontinenter og land                                                    |
+| `npm test` (`tests/app.test.js`)    | Prosjektspesifikk | Sider, kart, tastaturbruk, oppsett ned til 320 px og axe (WCAG 2.1 AA), på desktop og mobil |
+| `npm test` (`tests/wcag.test.js`)   | Standard (UU)     | axe på alle 175 sider, synlig tastaturfokus (2.4.7) og økt tekstavstand (1.4.12)            |
+| `npm run lint`                      | Standard          | Formatering (Prettier) og kodekvalitet (ESLint). `npm run format` retter formateringen      |
+| `npm test` (`tests/visual.test.js`) | Prosjektspesifikk | Skjermbilder av kartet (forside, Afrika, Amerika, Kenya) mot lagrede bilder                 |
+| `npm run fetch-data`                | Prosjektspesifikk | At OECD-API-et fortsatt svarer i formatet siden forventer (gir bare advarsel)               |
+| Docker                              | Standard          | At utviklingscontaineren bygger og serverer siden                                           |
 
-Testene kjøres ikke i Docker. Det som ikke kan sjekkes automatisk, som en visuell vurdering av kartet med ekte Mapbox-token, gjøres lokalt med `dev` eller i Claude Code.
+Andre arbeidsflyter:
+
+- **Dependency review** ([dependency-review.yml](.github/workflows/dependency-review.yml)) stopper pull requests som legger til avhengigheter med kjente sårbarheter.
+- **Lenkesjekk** ([links.yml](.github/workflows/links.yml)) sjekker eksterne lenker den 5. hver måned og lager et issue hvis noen er brutt.
+- **Update screenshots** ([update-screenshots.yml](.github/workflows/update-screenshots.yml)) lager nye skjermbilder for den visuelle testen. Kjør den (Actions → Update screenshots → Run workflow), eller ta med `[update screenshots]` i commit-meldingen, når kartet skal se annerledes ut. Hvis den visuelle testen feiler, ligger forventet bilde, nytt bilde og forskjellen i artefaktet `playwright-traces`.
+
+Testene kjøres ikke i Docker. Det som ikke kan sjekkes automatisk, som en visuell vurdering med øyne av kartet med ekte Mapbox-token, gjøres lokalt med `web` eller i Claude Code.
+
+## Universell utforming
+
+Målet er WCAG 2.1 nivå A og AA, som er kravet [Uutilsynet](https://www.uutilsynet.no/) håndhever for offentlig sektor. axe kjøres med taggene `wcag2a`, `wcag2aa`, `wcag21a` og `wcag21aa` (`tests/helpers.js`).
+
+Automatiske tester finner bare en del av feilene. Dette må vurderes manuelt, for eksempel med NVDA eller VoiceOver, før større endringer slippes:
+
+- **1.1.1 Ikke-tekstlig innhold:** at alt-tekster og kartets tilgjengelige navn er meningsfulle, ikke bare at de finnes.
+- **1.3.1 og 1.3.2 Struktur og rekkefølge:** at overskrifter, lister og lesrekkefølge gir mening med skjermleser.
+- **1.4.1 Bruk av farge og 1.4.11 Kontrast for ikke-tekstlig innhold:** fargene på kartet og grafen. axe kan ikke lese canvas.
+- **1.4.3 Kontrast:** landnavn og annen tekst som tegnes i kartet.
+- **1.4.13 Innhold ved hover eller fokus:** markeringen når musepekeren holdes over et land.
+- **2.1.1 Tastatur og 2.4.3 Fokusrekkefølge:** at alt kartet kan, også kan gjøres med tastatur og landlisten, i en logisk rekkefølge.
+- **2.4.6 Overskrifter og ledetekster:** at de beskriver innholdet.
+- **2.5.1 Pekerbevegelser:** at klyping og dra i kartet har alternativer (zoomknapper og landliste).
+- **4.1.3 Statusbeskjeder:** at skjermlesere får beskjed når kartet ikke kan lastes.
 
 ## Mapbox-token
 

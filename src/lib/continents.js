@@ -18,11 +18,43 @@
 
 /** @type {Continent[]} */
 export const CONTINENTS = [
-	{ slug: 'africa', name: 'Africa', code: 'F', bounds: [[-17.6, -34.9], [51.5, 37.4]] },
-	{ slug: 'asia', name: 'Asia', code: 'S', bounds: [[34.2, -11], [146, 55.5]] },
-	{ slug: 'america', name: 'America', code: 'A', bounds: [[-118.5, -56], [-34.7, 32.8]] },
+	{
+		slug: 'africa',
+		name: 'Africa',
+		code: 'F',
+		bounds: [
+			[-17.6, -34.9],
+			[51.5, 37.4]
+		]
+	},
+	{
+		slug: 'asia',
+		name: 'Asia',
+		code: 'S',
+		bounds: [
+			[34.2, -11],
+			[146, 55.5]
+		]
+	},
+	{
+		slug: 'america',
+		name: 'America',
+		code: 'A',
+		bounds: [
+			[-118.5, -56],
+			[-34.7, 32.8]
+		]
+	},
 	// Europe last: Norway gives it the least of the four.
-	{ slug: 'europe', name: 'Europe', code: 'E', bounds: [[-24.6, 34.5], [60, 71.2]] }
+	{
+		slug: 'europe',
+		name: 'Europe',
+		code: 'E',
+		bounds: [
+			[-24.6, 34.5],
+			[60, 71.2]
+		]
+	}
 ];
 
 /** URL-safe slug, also for names with accents (Türkiye → turkiye). @param {string} name */

@@ -24,7 +24,8 @@ test('every series is a list of [year, amount] in rising year order', () => {
 	for (const [group, series] of Object.entries({ norway: aid.norway, dac: aid.dac })) {
 		for (const [code, rows] of Object.entries(series)) {
 			// A country may have no rows (Bahamas and Montserrat get no aid from Norway), a region may not.
-			if (regionCodes.includes(code) || code === 'DPGC') expect(rows.length, `${group}.${code} is empty`).toBeGreaterThan(0);
+			if (regionCodes.includes(code) || code === 'DPGC')
+				expect(rows.length, `${group}.${code} is empty`).toBeGreaterThan(0);
 			rows.forEach(([year, amount], i) => {
 				expect(Number.isInteger(year) && year >= 1960 && year <= 2100, `${group}.${code} year ${year}`).toBe(true);
 				expect(Number.isFinite(amount), `${group}.${code} ${year} amount`).toBe(true);
