@@ -12,8 +12,7 @@ export default defineConfig(({ mode }) => {
 		plugins: [
 			sveltekit({
 				compilerOptions: {
-					runes: ({ filename }) =>
-						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+					runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 				},
 				adapter: adapter(),
 				paths: {

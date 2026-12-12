@@ -16,7 +16,11 @@ test.describe('every page passes axe', () => {
 	// The content is the same on both viewports; app.test.js covers mobile layouts.
 	test.skip(({ isMobile }) => isMobile, 'desktop only');
 
-	const paths = ['./', ...['africa', 'asia', 'america', 'europe'].map((c) => `./continent/${c}`), ...countrySlugs.map((s) => `./country/${s}`)];
+	const paths = [
+		'./',
+		...['africa', 'asia', 'america', 'europe'].map((c) => `./continent/${c}`),
+		...countrySlugs.map((s) => `./country/${s}`)
+	];
 	// Batches keep the report short while still running in parallel.
 	const size = 20;
 	for (let i = 0; i < paths.length; i += size) {
@@ -50,8 +54,12 @@ test('keyboard focus is always visible', async ({ page, isMobile }) => {
 			const el = document.activeElement;
 			if (!el || el === document.body) return null;
 			const style = getComputedStyle(el);
-			const visible = (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none';
-			return { visible, label: `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)}"` };
+			const visible =
+				(style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none';
+			return {
+				visible,
+				label: `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)}"`
+			};
 		});
 		if (info && !info.visible) hidden.push(info.label);
 	}
@@ -64,9 +72,15 @@ test('text spacing can be increased without losing content (WCAG 1.4.12)', async
 	for (const path of ['./', './continent/africa', './country/kenya']) {
 		await open(page, path);
 		await page.addStyleTag({
-			content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }'
+			content:
+				'* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }'
 		});
-		await expect(page.getByRole('heading', { level: 1 }).or(page.getByRole('heading', { level: 2, name: 'Foreign Aid Kit' })).first()).toBeVisible();
+		await expect(
+			page
+				.getByRole('heading', { level: 1 })
+				.or(page.getByRole('heading', { level: 2, name: 'Foreign Aid Kit' }))
+				.first()
+		).toBeVisible();
 		expect(await hasHorizontalScroll(page), `${path} scrolls sideways`).toBe(false);
 		// Text that is cut off: an element whose content is wider than its box and hidden.
 		const clipped = await page.evaluate(() =>
@@ -76,7 +90,9 @@ test('text spacing can be increased without losing content (WCAG 1.4.12)', async
 					// Skip empty elements and visually hidden text for screen readers.
 					const text = (el.textContent ?? '').trim();
 					const srOnly = el.clientWidth <= 1 || s.clip === 'rect(0px, 0px, 0px, 0px)';
-					return text && !srOnly && s.overflowX === 'hidden' && el.scrollWidth > el.clientWidth + 1 && el.checkVisibility();
+					return (
+						text && !srOnly && s.overflowX === 'hidden' && el.scrollWidth > el.clientWidth + 1 && el.checkVisibility()
+					);
 				})
 				.map((el) => (el.textContent ?? '').trim().slice(0, 40))
 		);

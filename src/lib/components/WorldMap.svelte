@@ -81,7 +81,9 @@
 		/** @type {import('#lib/fit.js').Box[]} */
 		const top = [box('.home-info-icons'), box('.mapboxgl-ctrl-top-right')].filter((b) => b !== undefined);
 		/** @type {import('#lib/fit.js').Box[]} */
-		const bottom = [box('.mapboxgl-ctrl-bottom-left'), box('.mapboxgl-ctrl-bottom-right')].filter((b) => b !== undefined);
+		const bottom = [box('.mapboxgl-ctrl-bottom-left'), box('.mapboxgl-ctrl-bottom-right')].filter(
+			(b) => b !== undefined
+		);
 		const narrow = isNarrow();
 		if (panel) {
 			// The panel reaches to the right edge and down to the bottom, whatever its own size.
@@ -112,7 +114,10 @@
 	const panelPadding = () => {
 		const panel = document.getElementById('info')?.getBoundingClientRect();
 		if (isNarrow()) return { ...NO_PADDING, bottom: Math.round(window.innerHeight * 0.5) };
-		return { ...NO_PADDING, right: panel ? Math.round(window.innerWidth - panel.left) : Math.min(650, window.innerWidth - 50) + 25 };
+		return {
+			...NO_PADDING,
+			right: panel ? Math.round(window.innerWidth - panel.left) : Math.min(650, window.innerWidth - 50) + 25
+		};
 	};
 
 	/**
@@ -139,7 +144,9 @@
 				fitPoints(points, screenFor({ margin: 16, underPanel: true }));
 			if (fit) return { ...fit, pitch: 0, bearing: 0, padding: NO_PADDING };
 			const continent = continentBySlug.get(target.slug);
-			return continent && map ? (map.cameraForBounds(continent.bounds, { padding: panelPadding(), pitch: 0 }) ?? {}) : {};
+			return continent && map
+				? (map.cameraForBounds(continent.bounds, { padding: panelPadding(), pitch: 0 }) ?? {})
+				: {};
 		}
 		if (target.kind === 'country') {
 			// The whole country with some land and sea around it, so its outline
@@ -183,7 +190,11 @@
 	 * @param {View} target
 	 */
 	const activeContinent = (target) =>
-		target.kind === 'continent' ? target.slug : target.kind === 'country' ? (bySlug.get(target.slug)?.continent ?? null) : null;
+		target.kind === 'continent'
+			? target.slug
+			: target.kind === 'country'
+				? (bySlug.get(target.slug)?.continent ?? null)
+				: null;
 
 	/**
 	 * Selected country red, hovered country darker, and every country outside
@@ -416,9 +427,7 @@
 <div class="map" bind:this={container} data-testid="map" data-ready={layersReady} data-moving={moving}></div>
 
 {#if unavailable}
-	<p class="map-unavailable" role="status">
-		The map could not be loaded. Use the country list to choose a country.
-	</p>
+	<p class="map-unavailable" role="status">The map could not be loaded. Use the country list to choose a country.</p>
 {/if}
 
 <style>

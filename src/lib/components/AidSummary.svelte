@@ -22,8 +22,7 @@
 		<div class="info-section">
 			<div class="info-section-aid">
 				<p class="total-aid-received">
-					<span class="total-aid">Aid Received</span> from {summary.aid.firstYear} to {summary.aid
-						.lastYear}:
+					<span class="total-aid">Aid Received</span> from {summary.aid.firstYear} to {summary.aid.lastYear}:
 				</p>
 				<p class="total-aid-amount">{formatMillions(summary.aid.total)} million USD</p>
 			</div>

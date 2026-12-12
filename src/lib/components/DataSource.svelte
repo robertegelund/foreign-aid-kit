@@ -6,8 +6,8 @@
 </script>
 
 <p class="source">
-	Source: <a href={OECD_DAC2A}>OECD, DAC2A: Aid (ODA) disbursements to countries and regions</a>, current USD,
-	retrieved {page.data.fetchedAt}. Country borders:
+	Source: <a href={OECD_DAC2A}>OECD, DAC2A: Aid (ODA) disbursements to countries and regions</a>, current USD, retrieved {page
+		.data.fetchedAt}. Country borders:
 	<a href="https://www.naturalearthdata.com/">Natural Earth</a>.
 </p>
 

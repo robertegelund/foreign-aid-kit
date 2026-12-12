@@ -10,11 +10,11 @@ services:
     image: foreign-aid-kit-web:dev
     container_name: foreign-aid-kit-web
     ports:
-      - "127.0.0.1:${DEV_PORT:-5173}:5173"
+      - '127.0.0.1:${DEV_PORT:-5173}:5173'
     environment:
       # File events from a Windows or macOS host do not always reach the
       # container, so Vite polls instead (see vite.config.js).
-      VITE_USE_POLLING: "true"
+      VITE_USE_POLLING: 'true'
     volumes:
       - .:/app
       # Keep node_modules and .svelte-kit in named volumes, not from the host.

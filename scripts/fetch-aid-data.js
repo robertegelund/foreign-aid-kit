@@ -84,7 +84,9 @@ const existing = JSON.parse(await readFile(OUTPUT, 'utf8'));
 // series in the committed snapshot. A country that gets Norwegian aid for the
 // first time is therefore not picked up automatically: add its code to
 // aid.json by hand (an empty list is enough) to include it in later fetches.
-const countryCodes = [...new Set(geojson.features.map((f) => f.properties.code).filter((c) => c && c in existing.norway))];
+const countryCodes = [
+	...new Set(geojson.features.map((f) => f.properties.code).filter((c) => c && c in existing.norway))
+];
 
 const norway = parseCsv(await fetchCsv(dacUrl('NOR', [TOTAL, ...regions, ...countryCodes].join('+'))));
 const dac = parseCsv(await fetchCsv(dacUrl('DAC', regions.join('+'))));
