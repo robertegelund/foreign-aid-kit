@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 test('front page shows the welcome panel and passes axe', async ({ page }) => {
 	await open(page, './');
 	await expect(page).toHaveTitle('Foreign Aid Kit');
-	await expect(page.getByRole('heading', { name: /Foreign\/Aid\/Kit/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Foreign Aid Kit', level: 2 })).toBeVisible();
 	await expect(page.locator('.paragraph-welcome')).toHaveText(
 		"Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and foreign aid spending more transparent."
 	);
