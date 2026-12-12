@@ -57,10 +57,10 @@ Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.ex
 |---|---|
 | `docker compose up --build dev` | Utviklingsserver med hot reload på <http://localhost:5173> |
 | `docker compose run --rm dev npm run fetch-data` | Henter ferske OECD-tall |
-| `docker compose up --build -V dev` | Som `dev`, men med ny `node_modules` etter endringer i `package.json` |
+| `docker compose down -v` og så `docker compose up --build dev` | Ny `node_modules` etter endringer i `package.json` |
 
 - I VS Code kan du i stedet velge «Dev Containers: Reopen in Container». `.devcontainer/devcontainer.json` bruker samme container, og utviklingsserveren starter på <http://localhost:5173>.
-- `dev` monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` kommer fra imaget, ikke fra maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
+- `dev` monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` og `.svelte-kit` ligger i navngitte volumer (`foreign-aid-kit_node_modules` og `foreign-aid-kit_svelte-kit`), ikke på maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
 - Containeren kjører som vanlig bruker (ikke root), og porten er bare åpen på `localhost`. Er porten opptatt, sett `DEV_PORT` i `.env`, for eksempel `DEV_PORT=5174`.
 - Vil du se produksjonsbygget lokalt, kjør `npm run build && npm run preview` (med `BASE_PATH=/foreign-aid-kit` for å etterligne GitHub Pages).
 
