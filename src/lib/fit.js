@@ -67,6 +67,7 @@ export const outline = (features, { bounds, near, cell = 0.25 } = {}) => {
  *   width: number,
  *   height: number,
  *   margin: number,
+ *   marginX?: number,
  *   top: Box[],
  *   bottom: Box[],
  *   leftOf?: number,
@@ -77,6 +78,8 @@ export const outline = (features, { bounds, near, cell = 0.25 } = {}) => {
  *   must lie below them. `bottom`: boxes along the bottom or the right (the
  *   panel, the Mapbox logo): points under them must lie above them. Every
  *   point keeps `margin` pixels from the screen edges and from the boxes.
+ *   `marginX`: a larger margin sideways (left and right edges, the sides of
+ *   the boxes), for the map's labels, which may reach past the border.
  *   `leftOf`: the middle of the shape must lie left of this x (the panel).
  *   `target`: where to put the middle of the shape, as near as it fits;
  *   without it the shape is centred in the room that is left.
@@ -92,6 +95,7 @@ export const outline = (features, { bounds, near, cell = 0.25 } = {}) => {
 export const fitPoints = (points, screen) => {
 	if (points.length < 2) return null;
 	const { width, height, margin, top, bottom, leftOf, maxZoom = 22, target } = screen;
+	const marginX = screen.marginX ?? margin;
 	let minX = Infinity;
 	let maxX = -Infinity;
 	let minY = Infinity;
@@ -103,13 +107,13 @@ export const fitPoints = (points, screen) => {
 		maxY = Math.max(maxY, points[i + 1]);
 	}
 	const tops = top.map((b) => ({
-		x0: b.left - margin,
-		x1: b.right + margin,
+		x0: b.left - marginX,
+		x1: b.right + marginX,
 		y: b.bottom + margin
 	}));
 	const bottoms = bottom.map((b) => ({
-		x0: b.left - margin,
-		x1: b.right + margin,
+		x0: b.left - marginX,
+		x1: b.right + marginX,
 		y: b.top - margin
 	}));
 	const steps = 64;
@@ -120,8 +124,8 @@ export const fitPoints = (points, screen) => {
 	 * @param {number} scale pixels per world unit
 	 */
 	const placements = (scale) => {
-		const txMin = margin - scale * minX;
-		const txMax = width - margin - scale * maxX;
+		const txMin = marginX - scale * minX;
+		const txMax = width - marginX - scale * maxX;
 		/** @type {{ tx: number, lo: number, hi: number }[]} */
 		const found = [];
 		if (txMin > txMax) return found;

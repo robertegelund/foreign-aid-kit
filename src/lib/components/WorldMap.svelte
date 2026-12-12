@@ -69,10 +69,10 @@
 	 * With `centred`, the shape must stay clear of the panel's whole height
 	 * and is centred in the area left of it (above it on narrow screens).
 	 * With `underPanel`, the shape may go under the panel (see cameraFor).
-	 * @param {{ margin: number, maxZoom?: number, centred?: boolean, underPanel?: boolean }} options
+	 * @param {{ margin: number, marginX?: number, maxZoom?: number, centred?: boolean, underPanel?: boolean }} options
 	 * @returns {import('#lib/fit.js').Screen}
 	 */
-	const screenFor = ({ margin, maxZoom, centred = false, underPanel = false }) => {
+	const screenFor = ({ margin, marginX = margin, maxZoom, centred = false, underPanel = false }) => {
 		const width = container.clientWidth;
 		const height = container.clientHeight;
 		const panel = underPanel ? undefined : box('#info');
@@ -92,10 +92,11 @@
 			width,
 			height,
 			margin,
+			marginX,
 			top,
 			bottom,
 			// On wide screens the shape is kept to the left of the panel, not above it.
-			leftOf: panel && !narrow ? panel.left - margin : undefined,
+			leftOf: panel && !narrow ? panel.left - marginX : undefined,
 			maxZoom,
 			target: centred ? { x: freeRight / 2, y: freeBottom / 2 } : undefined
 		};
@@ -121,14 +122,16 @@
 			// The whole continent, centred in the area left of the panel (above the
 			// sheet on phones) and clear of the panel's whole height, so no country
 			// slides in above the panel or under it when the panel grows (the data
-			// table). The margin leaves room for the labels of the outermost
-			// countries. Only land counts: the sea around the continent may be cut.
+			// table). The wider margin sideways leaves room for the labels of the
+			// outermost countries (Senegal, Somalia), which reach past their
+			// borders. Only land counts: the sea around the continent may be cut.
 			// On phones America cannot fit above the info sheet: Mapbox does not
 			// pan past the South Pole, so Cape Horn would have to sit lower than the
 			// sheet's top edge. Then the continent may reach under the sheet.
 			const points = continentOutlines.get(target.slug) ?? [];
-			const margin = isNarrow() ? 24 : 32;
+			const [margin, marginX] = isNarrow() ? [24, 32] : [32, 64];
 			const fit =
+				fitPoints(points, screenFor({ margin, marginX, centred: true })) ??
 				fitPoints(points, screenFor({ margin, centred: true })) ??
 				fitPoints(points, screenFor({ margin: 16, centred: true })) ??
 				fitPoints(points, screenFor({ margin: 16, underPanel: true }));

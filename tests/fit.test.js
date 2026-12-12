@@ -81,3 +81,15 @@ test('a target centres the shape where it fits', () => {
 	expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(300, -1);
 	expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(400, -1);
 });
+
+test('a wider side margin keeps the shape further from the edges than from the top and bottom', () => {
+	const wide = { ...screen, bottom: [], top: [], marginX: 64 };
+	const fit = /** @type {{ center: [number, number], zoom: number }} */ (fitPoints(shape, wide));
+	expect(fit).not.toBeNull();
+	const xs = project(shape, fit).map((p) => p.x);
+	const ys = project(shape, fit).map((p) => p.y);
+	expect(Math.min(...xs)).toBeGreaterThanOrEqual(64 - 0.5);
+	expect(Math.max(...xs)).toBeLessThanOrEqual(1000 - 64 + 0.5);
+	expect(Math.min(...ys)).toBeGreaterThanOrEqual(16 - 0.5);
+	expect(Math.max(...ys)).toBeLessThanOrEqual(800 - 16 + 0.5);
+});
