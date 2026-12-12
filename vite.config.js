@@ -22,6 +22,11 @@ export default defineConfig(({ mode }) => {
 				}
 			})
 		],
+		server: {
+			// Set by docker compose: file events from a Windows or macOS host do
+			// not always reach the container, so poll instead.
+			watch: env.VITE_USE_POLLING ? { usePolling: true, interval: 300 } : undefined
+		},
 		build: {
 			// mapbox-gl is large (~540 kB gzipped) but is lazy-loaded after the page renders.
 			chunkSizeWarningLimit: 2000

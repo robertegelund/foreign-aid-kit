@@ -49,6 +49,22 @@ npm run dev
 
 Uten `MAPBOX_API_KEY` bygges siden likevel. Da vises en melding om at kartet ikke kunne lastes, og landlisten fungerer som før.
 
+## Docker
+
+Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.example` først hvis kartet skal vises.
+
+| Kommando | Hva den gjør |
+|---|---|
+| `docker compose up --build dev` | Utviklingsserver med hot reload på <http://localhost:5173> |
+| `docker compose up --build web` | Produksjonsbygget servert av nginx på <http://localhost:8080> |
+| `docker compose run --rm dev npm run fetch-data` | Henter ferske OECD-tall |
+| `docker compose up --build -V dev` | Som `dev`, men med ny `node_modules` etter endringer i `package.json` |
+
+- `dev` monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` kommer fra imaget, ikke fra maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
+- Begge containerne kjører som vanlig bruker (ikke root), og portene er bare åpne på `localhost`.
+- I `web` sendes `MAPBOX_API_KEY` inn som build-secret, så tokenet ikke lagres i noe image-lag. Docker bygger ikke på nytt når bare en secret endres, så kjør `docker compose build --no-cache web` etter at du har byttet token.
+- Testene kjøres ikke i Docker; GitHub Actions kjører dem på pull requests (se [Deploy](#deploy)).
+
 ## Mapbox-token
 
 Tokenet havner i nettleserkoden uansett, så det er ikke hemmelig. Beskytt det slik:
