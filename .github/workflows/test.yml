@@ -40,3 +40,5 @@ jobs:
       # expects; does not fail the job, since the site builds from the snapshot.
       - name: Fetch OECD aid data
         run: npm run fetch-data || echo "::warning::Could not fetch OECD data."
+      # Checks that the Docker setup (compose.yaml) still builds.
+      - run: docker compose build
