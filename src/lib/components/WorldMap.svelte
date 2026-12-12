@@ -208,8 +208,6 @@
 	 * @type {Map<string, string[]>}
 	 */
 	const labelCodes = new Map();
-	/** The style's own text size, before the active continent is made larger. @type {any} */
-	let labelSize;
 
 	/**
 	 * Country names: white with a dark outline, so they read over desert, forest
@@ -221,24 +219,15 @@
 		if (!map?.getLayer(LABEL_LAYER)) return;
 		/** @type {any} */
 		const on = active ? ['in', ['get', 'iso_3166_1'], ['literal', labelCodes.get(active) ?? []]] : true;
-		// Larger only on a chosen continent, not on the world view.
-		const big = active ? on : false;
 		map.setPaintProperty(LABEL_LAYER, 'text-color', ['case', on, '#ffffff', 'rgba(255, 255, 255, 0.4)']);
 		map.setPaintProperty(LABEL_LAYER, 'text-halo-color', ['case', on, 'rgba(0, 0, 0, 0.85)', 'rgba(0, 0, 0, 0)']);
 		map.setPaintProperty(LABEL_LAYER, 'text-halo-width', 1.5);
 		map.setPaintProperty(LABEL_LAYER, 'text-halo-blur', 0.5);
-		// 15 % larger on the active continent: scale every output of the style's
-		// zoom curve, which must stay the outermost expression.
-		if (Array.isArray(labelSize) && (labelSize[0] === 'interpolate' || labelSize[0] === 'step')) {
-			const first = labelSize[0] === 'interpolate' ? 3 : 2;
-			/** @type {any} */
-			const scaled = labelSize.map((/** @type {any} */ part, /** @type {number} */ i) =>
-				i >= first && (i - first) % 2 === (labelSize[0] === 'interpolate' ? 1 : 0)
-					? ['*', part, ['case', big, 1.15, 1]]
-					: part
-			);
-			map.setLayoutProperty(LABEL_LAYER, 'text-size', scaled);
-		}
+		// Mapbox hides names that collide. Placing the active continent's names
+		// first (lower sort key) lets them win over the faint ones nearby. They
+		// keep the style's size: larger names collided with each other and hid
+		// small countries (Djibouti, Somalia).
+		map.setLayoutProperty(LABEL_LAYER, 'symbol-sort-key', ['case', on, 0, 1]);
 	};
 
 	/** @param {View} target */
@@ -373,7 +362,6 @@
 				}
 				if (m.getLayer(LABEL_LAYER)) {
 					m.moveLayer(LABEL_LAYER);
-					labelSize = m.getLayoutProperty(LABEL_LAYER, 'text-size');
 					styleLabels(activeContinent(view));
 				}
 
