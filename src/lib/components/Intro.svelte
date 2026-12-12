@@ -7,7 +7,7 @@
 </script>
 
 <section class="intro scroll-hint" {@attach scrollHint} id="intro" aria-labelledby="intro-title">
-	<h2 class="intro-title" id="intro-title">Foreign/Aid/Kit<span aria-hidden="true">&reg;</span></h2>
+	<h2 class="intro-title" id="intro-title">Foreign Aid Kit</h2>
 	<p class="paragraph-welcome">
 		Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and
 		foreign aid spending more transparent.
@@ -83,14 +83,6 @@
 		margin: 0 0 clamp(0.75rem, 2.5dvh, 1.5rem);
 		letter-spacing: 0.2rem;
 		font-size: 2.3rem;
-	}
-
-	.intro-title span {
-		color: white;
-		font-size: 1.5rem;
-		vertical-align: top;
-		margin-left: 8px;
-		font-weight: 400;
 	}
 
 	.paragraph-welcome {
