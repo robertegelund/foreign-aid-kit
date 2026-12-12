@@ -1,8 +1,14 @@
 # See "Utviklingsmiljø" in README.md. Vite reads MAPBOX_API_KEY from the mounted .env (see .env.example).
+# Names follow the same scheme in all projects: <project>-<service>:dev for
+# images and <project>_<purpose> for volumes.
+
+name: foreign-aid-kit
 
 services:
-  dev:
+  web:
     build: .
+    image: foreign-aid-kit-web:dev
+    container_name: foreign-aid-kit-web
     ports:
       - "127.0.0.1:${DEV_PORT:-5173}:5173"
     environment:
@@ -14,9 +20,11 @@ services:
       # Keep node_modules and .svelte-kit in named volumes, not from the host.
       # A new volume is filled from the image; after a change to package.json,
       # run `docker compose down -v` so the next build fills it again.
-      - node_modules:/app/node_modules
-      - svelte-kit:/app/.svelte-kit
+      - node-modules:/app/node_modules
+      - svelte-kit-cache:/app/.svelte-kit
 
 volumes:
-  node_modules:
-  svelte-kit:
+  node-modules:
+    name: foreign-aid-kit_node-modules
+  svelte-kit-cache:
+    name: foreign-aid-kit_svelte-kit-cache

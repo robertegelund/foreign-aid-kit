@@ -1,10 +1,10 @@
 {
-	// Opens the repo in the same container as `docker compose up dev`
+	// Opens the repo in the same container as `docker compose up web`
 	// (VS Code: "Dev Containers: Reopen in Container"). The dev server starts
 	// with the container on http://localhost:5173.
 	"name": "foreign-aid-kit",
 	"dockerComposeFile": "../compose.yaml",
-	"service": "dev",
+	"service": "web",
 	"workspaceFolder": "/app",
 	"forwardPorts": [5173],
 	"customizations": {
