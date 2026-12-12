@@ -49,21 +49,36 @@ npm run dev
 
 Uten `MAPBOX_API_KEY` bygges siden likevel. Da vises en melding om at kartet ikke kunne lastes, og landlisten fungerer som før.
 
-## Docker
+## Utviklingsmiljø (Docker)
 
-Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.example` først hvis kartet skal vises.
+Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.example` først hvis kartet skal vises. Docker brukes bare til lokal utvikling; produksjon bygges og publiseres av GitHub Actions (se [Deploy](#deploy)).
 
 | Kommando | Hva den gjør |
 |---|---|
 | `docker compose up --build dev` | Utviklingsserver med hot reload på <http://localhost:5173> |
-| `docker compose up --build web` | Produksjonsbygget servert av nginx på <http://localhost:8080> |
 | `docker compose run --rm dev npm run fetch-data` | Henter ferske OECD-tall |
 | `docker compose up --build -V dev` | Som `dev`, men med ny `node_modules` etter endringer i `package.json` |
 
+- I VS Code kan du i stedet velge «Dev Containers: Reopen in Container». `.devcontainer/devcontainer.json` bruker samme container, og utviklingsserveren starter på <http://localhost:5173>.
 - `dev` monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` kommer fra imaget, ikke fra maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
-- Begge containerne kjører som vanlig bruker (ikke root), og portene er bare åpne på `localhost`. Er en port opptatt, sett `DEV_PORT` eller `WEB_PORT` i `.env`, for eksempel `DEV_PORT=5174`.
-- I `web` sendes `MAPBOX_API_KEY` inn som build-secret, så tokenet ikke lagres i noe image-lag. Docker bygger ikke på nytt når bare en secret endres, så kjør `docker compose build --no-cache web` etter at du har byttet token.
-- Testene kjøres ikke i Docker; GitHub Actions kjører dem på pull requests (se [Deploy](#deploy)).
+- Containeren kjører som vanlig bruker (ikke root), og porten er bare åpen på `localhost`. Er porten opptatt, sett `DEV_PORT` i `.env`, for eksempel `DEV_PORT=5174`.
+- Vil du se produksjonsbygget lokalt, kjør `npm run build && npm run preview` (med `BASE_PATH=/foreign-aid-kit` for å etterligne GitHub Pages).
+
+## Tester
+
+Alle tester kjøres i GitHub Actions ([test.yml](.github/workflows/test.yml)) ved hver push til alle brancher, så en branch er testet før en pull request lages.
+
+| Steg | Type | Hva det sjekker |
+|---|---|---|
+| `npm audit` | Standard | Kjente sårbarheter i avhengigheter |
+| `npm run check` | Standard | Typesjekk med svelte-check |
+| `npm test` (`tests/data.test.js`) | Prosjektspesifikk | At OECD-tallene og landgrensene som sidene bygges fra er gyldige |
+| `npm test` (`tests/fit.test.js`) | Prosjektspesifikk | Zoom-tilpasningen av kontinenter og land |
+| `npm test` (`tests/app.test.js`) | Prosjektspesifikk | Sider, kart, tastaturbruk, oppsett ned til 320 px og axe (WCAG 2.1 AA), på desktop og mobil |
+| `npm run fetch-data` | Prosjektspesifikk | At OECD-API-et fortsatt svarer i formatet siden forventer (gir bare advarsel) |
+| Docker | Standard | At utviklingscontaineren bygger og serverer siden |
+
+Testene kjøres ikke i Docker. Det som ikke kan sjekkes automatisk, som en visuell vurdering av kartet med ekte Mapbox-token, gjøres lokalt med `dev` eller i Claude Code.
 
 ## Mapbox-token
 
@@ -77,7 +92,7 @@ Se [Mapbox: How to use Mapbox securely](https://docs.mapbox.com/help/dive-deeper
 
 ## Deploy
 
-[.github/workflows/deploy.yml](.github/workflows/deploy.yml) bygger og publiserer til GitHub Pages ved hver push til `master`, og i tillegg den 3. hver måned for å hente nye OECD-tall. Hvis OECD-API-et ikke svarer, bygges siden fra tallene som ligger i repoet. [.github/workflows/test.yml](.github/workflows/test.yml) kjører audit, typesjekk og tester på pull requests.
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml) bygger og publiserer til GitHub Pages ved hver push til `master`, og i tillegg den 3. hver måned for å hente nye OECD-tall. Hvis OECD-API-et ikke svarer, bygges siden fra tallene som ligger i repoet. Testene er beskrevet under [Tester](#tester).
 
 ## Data
 
