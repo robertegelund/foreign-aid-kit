@@ -118,13 +118,20 @@
 	 */
 	const cameraFor = (target) => {
 		if (target.kind === 'continent') {
-			// The whole continent, as large as it fits next to the panel.
+			// The whole continent, centred in the area left of the panel (above the
+			// sheet on phones) and clear of the panel's whole height, so no country
+			// slides in above the panel or under it when the panel grows (the data
+			// table). The margin leaves room for the labels of the outermost
+			// countries. Only land counts: the sea around the continent may be cut.
 			// On phones America cannot fit above the info sheet: Mapbox does not
 			// pan past the South Pole, so Cape Horn would have to sit lower than the
 			// sheet's top edge. Then the continent may reach under the sheet.
 			const points = continentOutlines.get(target.slug) ?? [];
+			const margin = isNarrow() ? 24 : 32;
 			const fit =
-				fitPoints(points, screenFor({ margin: 16 })) ?? fitPoints(points, screenFor({ margin: 16, underPanel: true }));
+				fitPoints(points, screenFor({ margin, centred: true })) ??
+				fitPoints(points, screenFor({ margin: 16, centred: true })) ??
+				fitPoints(points, screenFor({ margin: 16, underPanel: true }));
 			if (fit) return { ...fit, pitch: 0, bearing: 0, padding: NO_PADDING };
 			const continent = continentBySlug.get(target.slug);
 			return continent && map ? (map.cameraForBounds(continent.bounds, { padding: panelPadding(), pitch: 0 }) ?? {}) : {};
