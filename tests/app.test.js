@@ -145,8 +145,15 @@ test('Escape closes the country list and returns focus to its button', async ({ 
 	await expect(countriesButton).toBeFocused();
 });
 
+/** On phones the info panel opens collapsed; this opens it. @param {import('@playwright/test').Page} page */
+const openSheet = async (page) => {
+	const handle = page.getByRole('button', { name: 'Chart and data sources' });
+	if (await handle.isVisible()) await handle.click();
+};
+
 test('country page works on direct load and passes axe', async ({ page }) => {
 	await open(page, './country/kenya');
+	await openSheet(page);
 	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeVisible();
 	await waitForMap(page);
 	expect(await wcagViolations(page)).toEqual([]);
@@ -271,7 +278,9 @@ test('info boxes show no scrollbar and fit on common screens', async ({ page }) 
 
 	for (const path of ['./continent/asia', './country/kenya']) {
 		await open(page, path);
-		expect(await fits('#info')).toEqual({ scrollbar: 'none', fits: true });
+		await openSheet(page);
+		// The sheet slides open, so wait for it.
+		await expect.poll(() => fits('#info')).toEqual({ scrollbar: 'none', fits: true });
 	}
 
 	// The data table is too long to fit; it scrolls without a scrollbar.
@@ -279,6 +288,51 @@ test('info boxes show no scrollbar and fit on common screens', async ({ page }) 
 	const table = page.locator('.table-scroll');
 	expect(await table.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('none');
 	await shot(page, 'kenya-no-scrollbars');
+});
+
+test('on phones the info panel is a bottom sheet that opens and closes by drag, tap and keyboard', async ({
+	page,
+	isMobile
+}) => {
+	await open(page, './country/kenya');
+	const handle = page.getByRole('button', { name: 'Chart and data sources' });
+	if (!isMobile) return expect(handle).toHaveCount(0);
+
+	// Collapsed, the panel ends where the chart starts, and the chart is out of reach.
+	const panel = page.locator('#info');
+	const bottom = async () => {
+		const box = /** @type {{ y: number, height: number }} */ (await panel.boundingBox());
+		return box.y + box.height;
+	};
+	await expect(handle).toHaveAttribute('aria-expanded', 'false');
+	const chartTop = await page.locator('#info-more').evaluate((el) => el.getBoundingClientRect().top);
+	expect(Math.abs((await bottom()) - chartTop)).toBeLessThan(2);
+	await expect(page.locator('#info-more')).toHaveAttribute('inert');
+
+	// Keyboard.
+	await handle.focus();
+	await page.keyboard.press('Enter');
+	await expect(handle).toHaveAttribute('aria-expanded', 'true');
+	await page.keyboard.press('Space');
+	await expect(handle).toHaveAttribute('aria-expanded', 'false');
+
+	// Drag up to open, down to close.
+	/** @param {number} dy */
+	const drag = async (dy) => {
+		const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await handle.boundingBox());
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		await handle.dispatchEvent('pointerdown', { pointerId: 1, clientX: x, clientY: y, isPrimary: true });
+		await handle.dispatchEvent('pointermove', { pointerId: 1, clientX: x, clientY: y + dy, isPrimary: true });
+		await handle.dispatchEvent('pointerup', { pointerId: 1, clientX: x, clientY: y + dy, isPrimary: true });
+		await handle.dispatchEvent('click');
+	};
+	await drag(-150);
+	await expect(handle).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByRole('link', { name: 'Natural Earth' })).toBeInViewport();
+	await drag(150);
+	await expect(handle).toHaveAttribute('aria-expanded', 'false');
+	expect(await wcagViolations(page)).toEqual([]);
 });
 
 test('the country list still scrolls, without a scrollbar', async ({ page }) => {

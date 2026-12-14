@@ -1,6 +1,6 @@
 <script>
 	/** Simple inline icons (replaces the Font Awesome CDN). Decorative: the button or link has the name. */
-	/** @type {{ name: 'home' | 'info' | 'list' | 'close' }} */
+	/** @type {{ name: 'home' | 'info' | 'list' | 'close' | 'arrow' }} */
 	let { name } = $props();
 </script>
 
@@ -15,6 +15,8 @@
 			fill="currentColor"
 			d="M2 4h3.5v3.5H2Zm6 .5h14V7H8ZM2 10.25h3.5v3.5H2Zm6 .5h14v2.5H8ZM2 16.5h3.5V20H2Zm6 .5h14v2.5H8Z"
 		/>
+	{:else if name === 'arrow'}
+		<path fill="currentColor" d="m12 6.5 9 9-2.1 2.1-6.9-6.9-6.9 6.9L3 15.5Z" />
 	{:else}
 		<path
 			fill="currentColor"
