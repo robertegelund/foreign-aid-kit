@@ -19,21 +19,25 @@
 	// On phones the panel is a bottom sheet: collapsed, it shows the part above
 	// the chart. Drag the handle, or press it (keyboard, tap), to open or close it.
 	const phone = new MediaQuery('max-width: 760px');
-	let open = $state(false);
-	const collapsed = $derived(phone.current && !open);
-	let peek = $state(0);
+	// Every new country or continent starts collapsed (a derived can be set; it resets when summary changes).
+	let open = $derived(!summary);
 	/** @type {number | null} */
 	let dragHeight = $state(null);
+	// Collapsed, the rest is hidden at once (not shrunk by an animation), so the
+	// map is fitted to the final size of the panel. While dragging, it shows.
+	const collapsed = $derived(phone.current && !open && dragHeight === null);
 	/** @type {HTMLElement} */
 	let panel;
-	let start = { y: 0, height: 0, max: 0 };
+	/** @type {HTMLElement} */
+	let peek;
+	let start = { y: 0, height: 0, min: 0, max: 0 };
 	let dragged = false;
 
 	/** @param {PointerEvent & { currentTarget: HTMLElement }} event */
 	const onpointerdown = (event) => {
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const max = Math.min(panel.scrollHeight, innerHeight * 0.6); // 60dvh, as .panel in app.css
-		start = { y: event.clientY, height: panel.offsetHeight, max };
+		start = { y: event.clientY, height: panel.offsetHeight, min: peek.offsetHeight, max };
 		dragged = false;
 	};
 
@@ -42,7 +46,7 @@
 		if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
 		const dy = event.clientY - start.y;
 		dragged ||= Math.abs(dy) > 5;
-		if (dragged) dragHeight = Math.min(Math.max(start.height - dy, peek), start.max);
+		if (dragged) dragHeight = Math.min(Math.max(start.height - dy, start.min), start.max);
 	};
 
 	/** @param {PointerEvent} event */
@@ -60,16 +64,14 @@
 
 <section
 	class="panel scroll-hint"
-	class:collapsed={collapsed && dragHeight === null}
 	class:dragging={dragHeight !== null}
-	style:--peek="{peek}px"
 	style:max-height={dragHeight === null ? null : `${dragHeight}px`}
 	bind:this={panel}
 	{@attach scrollHint}
 	id="info"
 	aria-labelledby="info-title"
 >
-	<div bind:clientHeight={peek}>
+	<div bind:this={peek}>
 		{#if phone.current}
 			<button
 				type="button"
@@ -109,7 +111,7 @@
 		{/if}
 	</div>
 
-	<div id="info-more" inert={collapsed}>
+	<div id="info-more" hidden={collapsed}>
 		{#if summary.aid}
 			<AidChart series={summary.aid.series} label={summary.chartLabel} />
 		{/if}
@@ -208,12 +210,6 @@
 
 	.handle.open :global(svg) {
 		transform: rotate(180deg);
-	}
-
-	.panel.collapsed {
-		max-height: var(--peek);
-		overflow: hidden;
-		mask-image: none;
 	}
 
 	.panel.dragging {

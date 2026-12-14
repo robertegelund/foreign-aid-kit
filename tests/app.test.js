@@ -198,6 +198,7 @@ test('small amounts are not rounded down to zero', async ({ page }) => {
 
 test('the info panel names its data sources', async ({ page }) => {
 	await open(page, './continent/asia');
+	await openSheet(page);
 	const source = page.locator('#info .source');
 	await expect(source).toContainText('retrieved 2026-12-11');
 	await expect(source.getByRole('link', { name: /OECD, DAC2A/ })).toHaveAttribute('href', /data-explorer\.oecd\.org/);
@@ -298,16 +299,10 @@ test('on phones the info panel is a bottom sheet that opens and closes by drag, 
 	const handle = page.getByRole('button', { name: 'Chart and data sources' });
 	if (!isMobile) return expect(handle).toHaveCount(0);
 
-	// Collapsed, the panel ends where the chart starts, and the chart is out of reach.
-	const panel = page.locator('#info');
-	const bottom = async () => {
-		const box = /** @type {{ y: number, height: number }} */ (await panel.boundingBox());
-		return box.y + box.height;
-	};
+	// Collapsed, the chart and sources are hidden, and the handle is in view.
 	await expect(handle).toHaveAttribute('aria-expanded', 'false');
-	const chartTop = await page.locator('#info-more').evaluate((el) => el.getBoundingClientRect().top);
-	expect(Math.abs((await bottom()) - chartTop)).toBeLessThan(2);
-	await expect(page.locator('#info-more')).toHaveAttribute('inert');
+	await expect(page.locator('#info-more')).toBeHidden();
+	await expect(handle).toBeInViewport();
 
 	// Keyboard.
 	await handle.focus();
@@ -333,6 +328,15 @@ test('on phones the info panel is a bottom sheet that opens and closes by drag, 
 	await drag(150);
 	await expect(handle).toHaveAttribute('aria-expanded', 'false');
 	expect(await wcagViolations(page)).toEqual([]);
+
+	// Another country starts collapsed too, with the handle in view, even though
+	// focus moves to its heading.
+	await drag(-150);
+	await page.getByRole('button', { name: 'Countries' }).click();
+	await page.getByRole('link', { name: 'Uganda' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Uganda' })).toBeFocused();
+	await expect(handle).toHaveAttribute('aria-expanded', 'false');
+	await expect(handle).toBeInViewport({ ratio: 1 });
 });
 
 test('the country list still scrolls, without a scrollbar', async ({ page }) => {
