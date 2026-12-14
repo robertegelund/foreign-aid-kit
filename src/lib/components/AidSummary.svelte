@@ -1,7 +1,9 @@
 <script>
+	import { MediaQuery } from 'svelte/reactivity';
 	import { scrollHint } from '#lib/scroll-hint.js';
 	import AidChart from './AidChart.svelte';
 	import DataSource from './DataSource.svelte';
+	import Icon from './Icon.svelte';
 	import { formatMillions, formatPercentage } from '#lib/format.js';
 
 	/**
@@ -13,33 +15,106 @@
 	 * } }}
 	 */
 	let { summary } = $props();
+
+	// On phones the panel is a bottom sheet: collapsed, it shows the part above
+	// the chart. Drag the handle, or press it (keyboard, tap), to open or close it.
+	const phone = new MediaQuery('max-width: 760px');
+	let open = $state(false);
+	const collapsed = $derived(phone.current && !open);
+	let peek = $state(0);
+	/** @type {number | null} */
+	let dragHeight = $state(null);
+	/** @type {HTMLElement} */
+	let panel;
+	let start = { y: 0, height: 0, max: 0 };
+	let dragged = false;
+
+	/** @param {PointerEvent & { currentTarget: HTMLElement }} event */
+	const onpointerdown = (event) => {
+		event.currentTarget.setPointerCapture(event.pointerId);
+		const max = Math.min(panel.scrollHeight, innerHeight * 0.6); // 60dvh, as .panel in app.css
+		start = { y: event.clientY, height: panel.offsetHeight, max };
+		dragged = false;
+	};
+
+	/** @param {PointerEvent & { currentTarget: HTMLElement }} event */
+	const onpointermove = (event) => {
+		if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+		const dy = event.clientY - start.y;
+		dragged ||= Math.abs(dy) > 5;
+		if (dragged) dragHeight = Math.min(Math.max(start.height - dy, peek), start.max);
+	};
+
+	/** @param {PointerEvent} event */
+	const onpointerup = (event) => {
+		if (dragged) open = event.clientY < start.y;
+		dragHeight = null;
+	};
+
+	// A drag ends with a click too; only a plain tap or key press toggles.
+	const onclick = () => {
+		if (!dragged) open = !open;
+		dragged = false;
+	};
 </script>
 
-<section class="panel scroll-hint" {@attach scrollHint} id="info" aria-labelledby="info-title">
-	<h1 class="panel-title" id="info-title" tabindex="-1">{summary.name}</h1>
+<section
+	class="panel scroll-hint"
+	class:collapsed={collapsed && dragHeight === null}
+	class:dragging={dragHeight !== null}
+	style:--peek="{peek}px"
+	style:max-height={dragHeight === null ? null : `${dragHeight}px`}
+	bind:this={panel}
+	{@attach scrollHint}
+	id="info"
+	aria-labelledby="info-title"
+>
+	<div bind:clientHeight={peek}>
+		{#if phone.current}
+			<button
+				type="button"
+				class="handle"
+				class:open
+				aria-label="Chart and data sources"
+				aria-expanded={open}
+				aria-controls="info-more"
+				{onpointerdown}
+				{onpointermove}
+				{onpointerup}
+				onpointercancel={() => (dragHeight = null)}
+				{onclick}
+			>
+				<Icon name="arrow" />
+			</button>
+		{/if}
+		<h1 class="panel-title" id="info-title" tabindex="-1">{summary.name}</h1>
 
-	{#if summary.aid}
-		<div class="info-section">
-			<div class="info-section-aid">
-				<p class="total-aid-received">
-					<span class="total-aid">Aid Received</span> from {summary.aid.firstYear} to {summary.aid.lastYear}:
-				</p>
-				<p class="total-aid-amount">{formatMillions(summary.aid.total)} million USD</p>
+		{#if summary.aid}
+			<div class="info-section">
+				<div class="info-section-aid">
+					<p class="total-aid-received">
+						<span class="total-aid">Aid Received</span> from {summary.aid.firstYear} to {summary.aid.lastYear}:
+					</p>
+					<p class="total-aid-amount">{formatMillions(summary.aid.total)} million USD</p>
+				</div>
+				<div class="relative-section">
+					<p class="aid-percentages">
+						{formatPercentage(summary.aid.total, summary.aid.comparedTo)}
+					</p>
+					<p class="aid-explanation">{summary.explanation}</p>
+				</div>
 			</div>
-			<div class="relative-section">
-				<p class="aid-percentages">
-					{formatPercentage(summary.aid.total, summary.aid.comparedTo)}
-				</p>
-				<p class="aid-explanation">{summary.explanation}</p>
-			</div>
-		</div>
+		{:else}
+			<p class="aid-status">No OECD-reported aid data is available for {summary.name}.</p>
+		{/if}
+	</div>
 
-		<AidChart series={summary.aid.series} label={summary.chartLabel} />
-	{:else}
-		<p class="aid-status">No OECD-reported aid data is available for {summary.name}.</p>
-	{/if}
-
-	<DataSource />
+	<div id="info-more" inert={collapsed}>
+		{#if summary.aid}
+			<AidChart series={summary.aid.series} label={summary.chartLabel} />
+		{/if}
+		<DataSource />
+	</div>
 </section>
 
 <style>
@@ -107,6 +182,48 @@
 
 		.info-section-aid {
 			margin-bottom: 0;
+		}
+	}
+
+	.handle {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 2.25rem;
+		padding: 0;
+		font-size: 1.5rem;
+		color: white;
+		background: none;
+		border: none;
+		cursor: grab;
+		touch-action: none;
+	}
+
+	.handle :global(svg),
+	.panel {
+		transition:
+			transform 0.2s,
+			max-height 0.2s;
+	}
+
+	.handle.open :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.panel.collapsed {
+		max-height: var(--peek);
+		overflow: hidden;
+		mask-image: none;
+	}
+
+	.panel.dragging {
+		transition: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.handle :global(svg),
+		.panel {
+			transition: none;
 		}
 	}
 

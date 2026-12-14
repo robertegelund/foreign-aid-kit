@@ -298,6 +298,9 @@
 			// the Home link flies to), not at the Mapbox style's own centre.
 			const continent = view.kind === 'continent' ? continentBySlug.get(view.slug) : undefined;
 			const start = cameraFor(view);
+			// On phones the bottom sheet covers the bottom corners, and Mapbox's terms
+			// require the logo and attribution to stay visible: put them top right.
+			const phone = matchMedia('(max-width: 760px)').matches;
 			try {
 				instance = new mapboxgl.Map({
 					container,
@@ -308,6 +311,8 @@
 						? { bounds: continent.bounds, fitBoundsOptions: { padding: panelPadding(), pitch: 0 } }
 						: { center: start.center, zoom: start.zoom }),
 					pitch: continent ? 0 : (start.pitch ?? 40),
+					logoPosition: phone ? 'top-right' : 'bottom-left',
+					attributionControl: !phone,
 					locale: {
 						'Map.Title':
 							'Interactive map. Use the arrow keys to pan and plus or minus to zoom. To choose a country with the keyboard, use the country list.'
@@ -322,6 +327,7 @@
 			map = m;
 
 			m.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
+			if (phone) m.addControl(new mapboxgl.AttributionControl({ compact: true }), 'top-right');
 			m.on('movestart', () => (moving = true));
 			m.on('moveend', () => (moving = false));
 			m.on('error', (event) => console.error('Mapbox error:', event.error));
