@@ -11,6 +11,10 @@ services:
     container_name: foreign-aid-kit-web
     ports:
       - '127.0.0.1:${DEV_PORT:-5173}:5173'
+    # The dev server runs as the user node (see Dockerfile) and needs no Linux
+    # capabilities, and no process can gain more privileges after start.
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
     environment:
       # File events from a Windows or macOS host do not always reach the
       # container, so Vite polls instead (see vite.config.js).
