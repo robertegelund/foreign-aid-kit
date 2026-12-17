@@ -10,7 +10,9 @@ services:
     image: foreign-aid-kit-web:dev
     container_name: foreign-aid-kit-web
     ports:
-      - '127.0.0.1:${DEV_PORT:-5173}:5173'
+      # Fixed ports so the three local projects never collide: psych-finder
+      # 5173 (and 8000, 5432), flokken-var 8888 (and 35729), foreign-aid-kit 5174.
+      - '127.0.0.1:5174:5174'
     # The dev server runs as the user node (see Dockerfile) and needs no Linux
     # capabilities, and no process can gain more privileges after start.
     cap_drop: [ALL]

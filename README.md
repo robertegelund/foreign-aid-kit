@@ -55,13 +55,13 @@ Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.ex
 
 | Kommando                                                       | Hva den gjør                                               |
 | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| `docker compose up --build web`                                | Utviklingsserver med hot reload på <http://localhost:5173> |
+| `docker compose up --build web`                                | Utviklingsserver med hot reload på <http://localhost:5174> |
 | `docker compose run --rm web npm run fetch-data`               | Henter ferske OECD-tall                                    |
 | `docker compose down -v` og så `docker compose up --build web` | Ny `node_modules` etter endringer i `package.json`         |
 
-- I VS Code kan du i stedet velge «Dev Containers: Reopen in Container». `.devcontainer/devcontainer.json` bruker samme container, og utviklingsserveren starter på <http://localhost:5173>.
+- I VS Code kan du i stedet velge «Dev Containers: Reopen in Container». `.devcontainer/devcontainer.json` bruker samme container, og utviklingsserveren starter på <http://localhost:5174>.
 - `web` (containeren `foreign-aid-kit-web`, imaget `foreign-aid-kit-web:dev`) monterer repoet inn i containeren, så endringer vises med en gang. `node_modules` og `.svelte-kit` ligger i navngitte volumer (`foreign-aid-kit_node-modules` og `foreign-aid-kit_svelte-kit-cache`), ikke på maskinen din, og Vite poller etter filendringer fordi endringer fra Windows ikke alltid når frem til containeren.
-- Containeren kjører som vanlig bruker (ikke root), og porten er bare åpen på `localhost`. Er porten opptatt, sett `DEV_PORT` i `.env`, for eksempel `DEV_PORT=5174`.
+- Containeren kjører som vanlig bruker (ikke root), og porten er bare åpen på `localhost`. Porten er fast, 5174, også med `npm run dev` uten Docker. De tre lokale prosjektene har faste, ulike porter: psych-finder 5173 (API 8000, database 5432), flokken-var 8888 (livereload 35729) og foreign-aid-kit 5174. Er 5174 opptatt, stopper Vite med en feilmelding i stedet for å velge en annen port.
 - Vil du se produksjonsbygget lokalt, kjør `npm run build && npm run preview` (med `BASE_PATH=/foreign-aid-kit` for å etterligne GitHub Pages).
 
 ## Tester
@@ -110,7 +110,7 @@ Automatiske tester finner bare en del av feilene. Dette må vurderes manuelt, fo
 Tokenet havner i nettleserkoden uansett, så det er ikke hemmelig. Beskytt det slik:
 
 1. Lag et eget **public token** (`pk.`) for denne appen i Mapbox-kontoen, med bare offentlige scopes. Ikke bruk standard-tokenet; det kan ikke begrenses.
-2. Begrens tokenet til `https://robertegelund.github.io/foreign-aid-kit/` og `http://localhost:5173` (URL-restriksjoner).
+2. Begrens tokenet til `https://robertegelund.github.io/foreign-aid-kit/` og `http://localhost:5174` (URL-restriksjoner).
 3. Legg det inn som repository-secret `MAPBOX_API_KEY` (Settings → Secrets and variables → Actions).
 
 Se [Mapbox: How to use Mapbox securely](https://docs.mapbox.com/help/dive-deeper/how-to-use-mapbox-securely/).

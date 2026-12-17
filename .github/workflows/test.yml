@@ -55,7 +55,7 @@ jobs:
       - name: Docker dev environment
         run: |
           docker compose up --build --detach --wait web
-          for i in $(seq 30); do curl -fsS http://localhost:5173/ -o /dev/null && break; sleep 2; done
-          curl -fsS http://localhost:5173/ | grep -q 'Foreign Aid Kit'
+          for i in $(seq 30); do curl -fsS http://localhost:5174/ -o /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:5174/ | grep -q 'Foreign Aid Kit'
       - if: always()
         run: docker compose down
