@@ -66,7 +66,7 @@ Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.ex
 
 ## Tester
 
-Alle tester kjøres i GitHub Actions ([test.yml](.github/workflows/test.yml)) ved hver push til alle brancher, så en branch er testet før en pull request lages.
+Alle tester kjøres i GitHub Actions ([test.yml](.github/workflows/test.yml)) ved push til `master` og for hver pull request. En branch uten pull request kan testes for hånd (Actions → Test → Run workflow).
 
 | Steg                                | Type              | Hva det sjekker                                                                             |
 | ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
@@ -85,7 +85,7 @@ Andre arbeidsflyter:
 
 - **Dependency review** ([dependency-review.yml](.github/workflows/dependency-review.yml)) stopper pull requests som legger til avhengigheter med kjente sårbarheter.
 - **Lenkesjekk** ([links.yml](.github/workflows/links.yml)) sjekker eksterne lenker den 5. hver måned og lager et issue hvis noen er brutt.
-- **Update screenshots** ([update-screenshots.yml](.github/workflows/update-screenshots.yml)) lager nye skjermbilder for den visuelle testen. Kjør den (Actions → Update screenshots → Run workflow), eller ta med `[update screenshots]` i commit-meldingen, når kartet skal se annerledes ut. Hvis den visuelle testen feiler, ligger forventet bilde, nytt bilde og forskjellen i artefaktet `playwright-traces`.
+- **Update screenshots** ([update-screenshots.yml](.github/workflows/update-screenshots.yml)) lager nye skjermbilder for den visuelle testen. Kjør den på branchen (Actions → Update screenshots → Run workflow) når kartet skal se annerledes ut. Den committer bildene til branchen, men den committen starter ikke testene på nytt: push en ny commit, eller start Test for hånd, for å se at den visuelle testen er grønn. Hvis den visuelle testen feiler, ligger forventet bilde, nytt bilde og forskjellen i artefaktet `playwright-traces`.
 
 Testene kjøres ikke i Docker. Det som ikke kan sjekkes automatisk, som en visuell vurdering med øyne av kartet med ekte Mapbox-token, gjøres lokalt med `web` eller i Claude Code.
 
