@@ -22,6 +22,10 @@ export default defineConfig(({ mode }) => {
 			})
 		],
 		server: {
+			// Fixed port (see compose.yaml). strictPort: fail instead of moving to
+			// another port, which could be another project's.
+			port: 5174,
+			strictPort: true,
 			// Set by docker compose: file events from a Windows or macOS host do
 			// not always reach the container, so poll instead.
 			watch: env.VITE_USE_POLLING ? { usePolling: true, interval: 300 } : undefined
