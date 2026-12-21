@@ -300,7 +300,7 @@
 			const start = cameraFor(view);
 			// On phones the bottom sheet covers the bottom corners, and Mapbox's terms
 			// require the logo and attribution to stay visible: put them top right.
-			const phone = matchMedia('(max-width: 760px)').matches;
+			const phone = isNarrow();
 			try {
 				instance = new mapboxgl.Map({
 					container,
@@ -394,17 +394,17 @@
 
 				m.on('mousemove', FILL_LAYER, (event) => {
 					const name = featureName(event);
+					const country = name ? byName.get(name) : undefined;
 					// The rest of the world is drawn only to be dimmed; it cannot be chosen.
-					if (!name || !byName.has(name)) return clearHover();
-					if (name === hoveredName) return;
+					if (!country) return clearHover();
+					if (country.name === hoveredName) return;
 					setState(hoveredName, { hover: false });
-					hoveredName = name;
+					hoveredName = country.name;
 					setState(hoveredName, { hover: true });
 					m.getCanvas().style.cursor = 'pointer';
 					// Fetch the country page's code and data while the pointer is over
 					// it, so a click navigates without waiting for the network.
-					const country = byName.get(name);
-					if (country) preloadData(resolve('/country/[slug]', { slug: country.slug })).catch(() => {});
+					preloadData(resolve('/country/[slug]', { slug: country.slug })).catch(() => {});
 				});
 
 				m.on('mouseleave', FILL_LAYER, clearHover);

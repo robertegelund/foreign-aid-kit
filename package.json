@@ -5,7 +5,6 @@
   "description": "Foreign Aid Kit makes Norwegian foreign aid to Africa, Asia, America and Europe more transparent: explore OECD aid data per country on a Mapbox map.",
   "type": "module",
   "imports": {
-    "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
