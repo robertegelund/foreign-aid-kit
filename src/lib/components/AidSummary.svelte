@@ -4,6 +4,7 @@
 	import AidChart from './AidChart.svelte';
 	import DataSource from './DataSource.svelte';
 	import Icon from './Icon.svelte';
+	import { NARROW_QUERY } from '#lib/constants.js';
 	import { formatMillions, formatPercentage } from '#lib/format.js';
 
 	/**
@@ -18,7 +19,7 @@
 
 	// On phones the panel is a bottom sheet: collapsed, it shows the part above
 	// the chart. Drag the handle, or press it (keyboard, tap), to open or close it.
-	const phone = new MediaQuery('max-width: 760px');
+	const phone = new MediaQuery(NARROW_QUERY);
 	// Every new country or continent starts collapsed (a derived can be set; it resets when summary changes).
 	let open = $derived(!summary);
 	/** @type {number | null} */

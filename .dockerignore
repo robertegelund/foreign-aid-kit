@@ -1,11 +1,4 @@
-.git
-.github
-.claude
-node_modules
-build
-.svelte-kit
-test-results
-playwright-report
-.env
-.env.*
-!.env.example
+# The source is mounted by compose.yaml, so the build only needs the package files (see Dockerfile).
+*
+!package.json
+!package-lock.json
