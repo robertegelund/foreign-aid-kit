@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 test('front page shows the welcome panel and passes axe', async ({ page }) => {
 	await open(page, './');
-	await expect(page).toHaveTitle('Foreign Aid Kit');
+	await expect(page).toHaveTitle('Norwegian aid by country – Foreign Aid Kit');
 	await expect(page.getByRole('heading', { name: 'Foreign Aid Kit', level: 2 })).toBeVisible();
 	await expect(page.locator('.paragraph-welcome')).toHaveText(
 		"Welcome to Foreign Aid Kit. This kit is made with the purpose of making Norway's foreign aid transactions and foreign aid spending more transparent."
@@ -66,7 +66,7 @@ test('a country can be chosen from the country list with the keyboard only', asy
 	await list.getByRole('link', { name: 'Kenya' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/country\/kenya$/);
-	await expect(page).toHaveTitle('Kenya – Foreign Aid Kit');
+	await expect(page).toHaveTitle('Norwegian aid to Kenya – Foreign Aid Kit');
 	await expect(page.getByRole('heading', { level: 1, name: 'Kenya' })).toBeVisible();
 	await expect(page.getByText('697 million USD')).toBeVisible();
 	await expect(page.getByText('2.66 %')).toBeVisible();
@@ -85,7 +85,7 @@ for (const [slug, name, amount, share] of [
 		await open(page, './');
 		await page.getByRole('link', { name }).click();
 		await expect(page).toHaveURL(new RegExp(`/continent/${slug}$`));
-		await expect(page).toHaveTitle(`${name} – Foreign Aid Kit`);
+		await expect(page).toHaveTitle(`Norwegian aid to ${name} – Foreign Aid Kit`);
 		await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 		await expect(page.getByText(amount)).toBeVisible();
 		await expect(page.getByText(share)).toBeVisible();

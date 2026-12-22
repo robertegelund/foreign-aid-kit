@@ -63,6 +63,14 @@
 	};
 </script>
 
+<svelte:head>
+	{#if page.data.title}
+		<title>{page.data.title} – Foreign Aid Kit</title>
+		<meta name="description" content={page.data.description} />
+		<link rel="canonical" href={page.url.origin + page.url.pathname} />
+	{/if}
+</svelte:head>
+
 <svelte:window onkeydown={onKeydown} />
 
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -98,9 +106,8 @@
 		</button>
 	</nav>
 
-	{#if listOpen}
-		<CountryList countries={data.countries} {selected} onClose={closeList} />
-	{/if}
+	<!-- Always in the HTML, so search engines find the links to all the countries. -->
+	<CountryList countries={data.countries} {selected} hidden={!listOpen} onClose={closeList} />
 </header>
 
 <main id="main" tabindex="-1">

@@ -6,7 +6,6 @@
 	import { onMount, untrack } from 'svelte';
 	import { preloadData } from '$app/navigation';
 	import { asset, resolve } from '$app/paths';
-	import 'mapbox-gl/dist/mapbox-gl.css';
 	import { CONTINENTS } from '#lib/continents.js';
 	import { COUNTRY_ZOOM, HOME_VIEW, MAPBOX_STYLE, NARROW_QUERY } from '#lib/constants.js';
 	import { fitPoints, outline } from '#lib/fit.js';
@@ -290,7 +289,7 @@
 		let instance;
 
 		(async () => {
-			const { default: mapboxgl } = await import('mapbox-gl');
+			const [{ default: mapboxgl }] = await Promise.all([import('mapbox-gl'), import('mapbox-gl/dist/mapbox-gl.css')]);
 			if (cancelled) return;
 
 			mapboxgl.accessToken = __MAPBOX_TOKEN__;

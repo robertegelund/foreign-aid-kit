@@ -68,18 +68,19 @@ Krever Docker med Compose (for eksempel Docker Desktop). Lag `.env` fra `.env.ex
 
 Alle tester kjøres i GitHub Actions ([test.yml](.github/workflows/test.yml)) ved push til `master` og for hver pull request. En branch uten pull request kan testes for hånd (Actions → Test → Run workflow).
 
-| Steg                                | Type              | Hva det sjekker                                                                             |
-| ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
-| `npm audit`                         | Standard          | Kjente sårbarheter i avhengigheter                                                          |
-| `npm run check`                     | Standard          | Typesjekk med svelte-check                                                                  |
-| `npm test` (`tests/data.test.js`)   | Prosjektspesifikk | At OECD-tallene og landgrensene som sidene bygges fra er gyldige                            |
-| `npm test` (`tests/fit.test.js`)    | Prosjektspesifikk | Zoom-tilpasningen av kontinenter og land                                                    |
-| `npm test` (`tests/app.test.js`)    | Prosjektspesifikk | Sider, kart, tastaturbruk, oppsett ned til 320 px og axe (WCAG 2.1 AA), på desktop og mobil |
-| `npm test` (`tests/wcag.test.js`)   | Standard (UU)     | axe på alle 175 sider, synlig tastaturfokus (2.4.7) og økt tekstavstand (1.4.12)            |
-| `npm run lint`                      | Standard          | Formatering (Prettier) og kodekvalitet (ESLint). `npm run format` retter formateringen      |
-| `npm test` (`tests/visual.test.js`) | Prosjektspesifikk | Skjermbilder av kartet (forside, Afrika, Amerika, Kenya) mot lagrede bilder                 |
-| `npm run fetch-data`                | Prosjektspesifikk | At OECD-API-et fortsatt svarer i formatet siden forventer (gir bare advarsel)               |
-| Docker                              | Standard          | At utviklingscontaineren bygger og serverer siden                                           |
+| Steg                                | Type              | Hva det sjekker                                                                                 |
+| ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
+| `npm audit`                         | Standard          | Kjente sårbarheter i avhengigheter                                                              |
+| `npm run check`                     | Standard          | Typesjekk med svelte-check                                                                      |
+| `npm test` (`tests/data.test.js`)   | Prosjektspesifikk | At OECD-tallene og landgrensene som sidene bygges fra er gyldige                                |
+| `npm test` (`tests/fit.test.js`)    | Prosjektspesifikk | Zoom-tilpasningen av kontinenter og land                                                        |
+| `npm test` (`tests/app.test.js`)    | Prosjektspesifikk | Sider, kart, tastaturbruk, oppsett ned til 320 px og axe (WCAG 2.1 AA), på desktop og mobil     |
+| `npm test` (`tests/wcag.test.js`)   | Standard (UU)     | axe på alle 175 sider, synlig tastaturfokus (2.4.7) og økt tekstavstand (1.4.12)                |
+| `npm test` (`tests/seo.test.js`)    | Prosjektspesifikk | `noindex`, tittel, beskrivelse og lenker på alle sider, og at oppsettet ikke hopper ved lasting |
+| `npm run lint`                      | Standard          | Formatering (Prettier) og kodekvalitet (ESLint). `npm run format` retter formateringen          |
+| `npm test` (`tests/visual.test.js`) | Prosjektspesifikk | Skjermbilder av kartet (forside, Afrika, Amerika, Kenya) mot lagrede bilder                     |
+| `npm run fetch-data`                | Prosjektspesifikk | At OECD-API-et fortsatt svarer i formatet siden forventer (gir bare advarsel)                   |
+| Docker                              | Standard          | At utviklingscontaineren bygger og serverer siden                                               |
 
 Andre arbeidsflyter:
 
@@ -104,6 +105,14 @@ Automatiske tester finner bare en del av feilene. Dette må vurderes manuelt, fo
 - **2.4.6 Overskrifter og ledetekster:** at de beskriver innholdet.
 - **2.5.1 Pekerbevegelser:** at klyping og dra i kartet har alternativer (zoomknapper og landliste).
 - **4.1.3 Statusbeskjeder:** at skjermlesere får beskjed når kartet ikke kan lastes.
+
+## Synlighet i søkemotorer og ytelse
+
+Siden er foreløpig **ikke** synlig i søkemotorer: `src/app.html` har `<meta name="robots" content="noindex">` på alle sider. Lighthouse trekker derfor SEO-poeng for «is-crawlable», og det er tilsiktet. For å gjøre siden søkbar, slett den linjen i `src/app.html` og den tilhørende sjekken i `tests/seo.test.js`.
+
+- Ikke blokker siden i en `robots.txt`: søkemotoren må kunne lese siden for å se `noindex` ([Google](https://developers.google.com/search/docs/crawling-indexing/block-indexing)). Filen virker uansett bare fra roten av domenet, ikke under `/foreign-aid-kit/`.
+- Hver side har egen tittel, beskrivelse og kanonisk adresse, og landlisten ligger i HTML-en, så søkemotorer finner alle landsidene via lenker. Et nettstedskart trengs ikke for så få, internt lenkede sider ([Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview)).
+- Oppsettet på mobil styres av CSS, ikke JavaScript, så siden ikke hopper når skriptet starter (Cumulative Layout Shift). `tests/seo.test.js` sjekker dette.
 
 ## Mapbox-token
 

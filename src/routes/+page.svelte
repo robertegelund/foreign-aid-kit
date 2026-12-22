@@ -7,10 +7,6 @@
 	let { data } = $props();
 </script>
 
-<svelte:head>
-	<title>Foreign Aid Kit</title>
-</svelte:head>
-
 <section class="panel scroll-hint" {@attach scrollHint} aria-labelledby="info-title">
 	<div class="columns">
 		<div class="choose">

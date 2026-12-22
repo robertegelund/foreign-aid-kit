@@ -15,7 +15,11 @@ export default defineConfig(({ mode }) => {
 					runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 				},
 				adapter: adapter(),
+				// Small stylesheets go into the HTML, so the first paint waits for no extra requests.
+				inlineStyleThreshold: 10_000,
 				paths: {
+					// Used for the canonical links in the prerendered pages.
+					origin: 'https://robertegelund.github.io',
 					// GitHub Pages serves the site from /foreign-aid-kit; set BASE_PATH there.
 					base: /** @type {'' | `/${string}`} */ (env.BASE_PATH ?? '')
 				}

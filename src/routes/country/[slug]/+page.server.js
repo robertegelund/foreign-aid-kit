@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { countries, getCountry } from '#lib/server/aid.js';
+import { pageMeta } from '#lib/server/meta.js';
 
 export const entries = () => countries.map(({ slug }) => ({ slug }));
 
@@ -8,6 +9,7 @@ export const load = ({ params }) => {
 	if (!country) error(404, 'Country not found');
 
 	return {
+		...pageMeta(country),
 		summary: {
 			name: country.name,
 			aid: country.aid,

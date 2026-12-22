@@ -1,10 +1,8 @@
 <script>
-	import { MediaQuery } from 'svelte/reactivity';
 	import { scrollHint } from '#lib/scroll-hint.js';
 	import AidChart from './AidChart.svelte';
 	import DataSource from './DataSource.svelte';
 	import Icon from './Icon.svelte';
-	import { NARROW_QUERY } from '#lib/constants.js';
 	import { formatMillions, formatPercentage } from '#lib/format.js';
 
 	/**
@@ -19,14 +17,15 @@
 
 	// On phones the panel is a bottom sheet: collapsed, it shows the part above
 	// the chart. Drag the handle, or press it (keyboard, tap), to open or close it.
-	const phone = new MediaQuery(NARROW_QUERY);
+	// CSS decides what is a phone, so the prerendered page has its final layout
+	// from the first paint and does not shift when the script starts.
 	// Every new country or continent starts collapsed (a derived can be set; it resets when summary changes).
 	let open = $derived(!summary);
 	/** @type {number | null} */
 	let dragHeight = $state(null);
 	// Collapsed, the rest is hidden at once (not shrunk by an animation), so the
 	// map is fitted to the final size of the panel. While dragging, it shows.
-	const collapsed = $derived(phone.current && !open && dragHeight === null);
+	const collapsed = $derived(!open && dragHeight === null);
 	/** @type {HTMLElement} */
 	let panel;
 	/** @type {HTMLElement} */
@@ -73,23 +72,21 @@
 	aria-labelledby="info-title"
 >
 	<div bind:this={peek}>
-		{#if phone.current}
-			<button
-				type="button"
-				class="handle"
-				class:open
-				aria-label="Chart and data sources"
-				aria-expanded={open}
-				aria-controls="info-more"
-				{onpointerdown}
-				{onpointermove}
-				{onpointerup}
-				onpointercancel={() => (dragHeight = null)}
-				{onclick}
-			>
-				<Icon name="arrow" />
-			</button>
-		{/if}
+		<button
+			type="button"
+			class="handle"
+			class:open
+			aria-label="Chart and data sources"
+			aria-expanded={open}
+			aria-controls="info-more"
+			{onpointerdown}
+			{onpointermove}
+			{onpointerup}
+			onpointercancel={() => (dragHeight = null)}
+			{onclick}
+		>
+			<Icon name="arrow" />
+		</button>
 		<h1 class="panel-title" id="info-title" tabindex="-1">{summary.name}</h1>
 
 		{#if summary.aid}
@@ -112,7 +109,7 @@
 		{/if}
 	</div>
 
-	<div id="info-more" hidden={collapsed}>
+	<div id="info-more" class:collapsed>
 		{#if summary.aid}
 			<AidChart series={summary.aid.series} label={summary.chartLabel} />
 		{/if}
@@ -189,7 +186,7 @@
 	}
 
 	.handle {
-		display: grid;
+		display: none;
 		place-items: center;
 		width: 100%;
 		height: 2.25rem;
@@ -221,6 +218,17 @@
 		.handle :global(svg),
 		.panel {
 			transition: none;
+		}
+	}
+
+	/* Without JavaScript the sheet cannot be opened, so everything shows. */
+	@media (max-width: 760px) and (scripting: enabled) {
+		.handle {
+			display: grid;
+		}
+
+		.collapsed {
+			display: none;
 		}
 	}
 

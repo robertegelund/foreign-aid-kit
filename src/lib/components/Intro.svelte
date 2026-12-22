@@ -106,10 +106,10 @@
 
 	img {
 		display: block;
-		width: auto;
-		max-width: 100%;
+		/* At most 20dvh high. Set as a width (308:182), so the browser reserves the
+		   space before the picture has loaded. */
+		width: min(100%, 308px, 20dvh * 308 / 182);
 		height: auto;
-		max-height: min(182px, 20dvh);
 	}
 
 	.intro-explanation {
@@ -164,7 +164,6 @@
 
 		img {
 			width: 7.5rem;
-			max-height: none;
 			flex-shrink: 0;
 		}
 

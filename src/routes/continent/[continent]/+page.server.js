@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { CONTINENTS } from '#lib/continents.js';
 import { getContinent } from '#lib/server/aid.js';
+import { pageMeta } from '#lib/server/meta.js';
 
 export const entries = () => CONTINENTS.map(({ slug }) => ({ continent: slug }));
 
@@ -9,6 +10,7 @@ export const load = ({ params }) => {
 	if (!continent) error(404, 'Continent not found');
 
 	return {
+		...pageMeta(continent),
 		summary: {
 			name: continent.name,
 			aid: continent.aid,
