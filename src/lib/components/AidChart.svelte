@@ -1,6 +1,4 @@
 <script>
-	import { MediaQuery } from 'svelte/reactivity';
-	import { NARROW_QUERY } from '#lib/constants.js';
 	import { scrollHint } from '#lib/scroll-hint.js';
 	import { formatValue } from '#lib/format.js';
 
@@ -8,14 +6,12 @@
 	let { series, label } = $props();
 
 	const uid = $props.id();
-	// A lower chart on small screens, so the whole panel fits without scrolling.
-	const narrow = new MediaQuery(NARROW_QUERY);
-	let windowHeight = $state(800);
-	const height = $derived(narrow.current ? 120 : windowHeight < 760 ? 130 : 180);
 	const margin = { top: 12, right: 25, bottom: 28, left: 44 };
 
-	// Server rendering has no layout, so start from a typical panel width.
+	// Server rendering has no layout, so start from a typical panel width. The
+	// height is set in CSS, so the page does not shift when the script starts.
 	let width = $state(600);
+	let height = $state(180);
 	/** @type {number | null} */
 	let active = $state(null);
 
@@ -107,11 +103,9 @@
 	});
 </script>
 
-<svelte:window bind:innerHeight={windowHeight} />
-
 <figure class="chart" aria-labelledby="{uid}-caption">
 	<figcaption class="visually-hidden" id="{uid}-caption">{label}</figcaption>
-	<div class="plot" bind:clientWidth={width}>
+	<div class="plot" bind:clientWidth={width} bind:clientHeight={height}>
 		<svg
 			{width}
 			{height}
@@ -192,6 +186,20 @@
 
 	.plot {
 		width: 100%;
+		height: 180px;
+	}
+
+	/* A lower chart on small screens, so the whole panel fits without scrolling. */
+	@media (max-height: 759px) {
+		.plot {
+			height: 130px;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.plot {
+			height: 120px;
+		}
 	}
 
 	svg {

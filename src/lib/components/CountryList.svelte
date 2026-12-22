@@ -8,10 +8,11 @@
 	 * @type {{
 	 *   countries: { name: string, slug: string, continent: string }[],
 	 *   selected: string | null,
+	 *   hidden: boolean,
 	 *   onClose: () => void
 	 * }}
 	 */
-	let { countries, selected, onClose } = $props();
+	let { countries, selected, hidden, onClose } = $props();
 
 	// One pass over the (already sorted) countries, grouped in continent order.
 	const groups = $derived.by(() => {
@@ -22,7 +23,7 @@
 	});
 </script>
 
-<nav class="country-list" id="country-list" aria-labelledby="country-list-title">
+<nav class="country-list" id="country-list" {hidden} aria-labelledby="country-list-title">
 	<div class="header">
 		<h2 id="country-list-title" tabindex="-1">Countries</h2>
 		<button type="button" class="close" onclick={onClose} aria-label="Close country list">
